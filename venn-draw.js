@@ -1,6 +1,6 @@
 // Desenho do diagrama de Venn da COEX, usado pela área ADM.
 // Cada ator é um círculo com o nome dentro; o texto quebra em linhas e
-// diminui até caber, e os círculos são espaçados para não se encostarem.
+// diminui até caber. Os atores não se sobrepõem entre si, só à COEX.
 window.VennDraw = (() => {
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const f1 = v => Number.isInteger(v) ? String(v) : v.toFixed(1).replace('.', ',');
@@ -40,32 +40,44 @@ window.VennDraw = (() => {
 
   // x0,y0,w,h: área do desenho. P: cores. k: escala (1 na tela).
   // fam: fonte usada para medir o texto (no PNG, Arial).
+  // Padrão do diagrama de Venn (DRP): a COEX é o círculo grande do centro;
+  // tamanho do ator = importância; distância = proximidade.
+  //   prox. 5 → sobreposto à COEX · prox. 4 → encostado · prox. 3 a 1 → cada vez mais longe.
   function svg(x0, y0, w, h, list, P, k, emptyMsg, fam = FONT) {
-    const cx = x0 + w / 2, cy = y0 + h / 2, R = Math.min(w, h) / 2 - 6 * k, n = Math.max(list.length, 1);
-    const half = Math.sin(Math.PI / Math.max(n, 2)), gap = 5 * k, r0 = R * .14;
-    let rA = R * (n > 10 ? .17 : n > 6 ? .2 : .22), dN, dF;
-    for (let i = 0; i < 40; i++) {
-      dN = Math.max(r0 + rA + gap * 2, (rA + gap) / half);
-      dF = R - rA - gap;
-      if (dF - dN >= R * .22) break;
-      rA *= .95;
-    }
-    const rB = rA * .62;
-    const D = p => dN + (5 - p) / 4 * (dF - dN);
+    const cx = x0 + w / 2, cy = y0 + h / 2, R = Math.min(w, h) / 2 - 4 * k, n = list.length;
+    const r0 = R * .27, rA = R * (n > 10 ? .145 : n > 7 ? .165 : .18), rB = rA * .6, gap = 3 * k;
     const RA = i => rB + (i - 1) / 4 * (rA - rB);
-    let s = '';
-    for (const p of [5, 3, 1]) s += `<circle cx="${cx}" cy="${cy}" r="${D(p)}" fill="none" style="stroke:${P.ring}" stroke-width="${k}" stroke-dasharray="${4 * k} ${4 * k}"/>`;
-    s += `<circle cx="${cx}" cy="${cy}" r="${r0}" style="fill:${P.coex}"/><text x="${cx}" y="${cy + 6 * k}" text-anchor="middle" font-size="${Math.min(18 * k, r0 * .5)}" font-weight="700" style="fill:#fff">COEX</text>`;
-    const pos = list.map((a, i) => {
-      const t = (-90 + 180 / n + i * 360 / n) * Math.PI / 180, d = D(a.prox);
-      return { a, x: cx + Math.cos(t) * d, y: cy + Math.sin(t) * d, r: RA(a.imp) };
-    });
+    const M = R - r0 - 2 * rA;                                   // maior afastamento (prox. 1)
+    const G = (p, r) => p >= 4 ? -(p - 4) * .45 * r : (4 - p) / 3 * M;
+    const pos = list.map(a => { const r = RA(a.imp); return { a, r, d: r0 + r + G(a.prox, r) }; });
+    // Posição em volta da COEX: os mais próximos ficam intercalados com os mais distantes…
+    const order = pos.map((_, i) => i).sort((i, j) => list[j].prox - list[i].prox || list[j].imp - list[i].imp);
+    const slots = [...Array(n).keys()].filter(i => i % 2 === 0).concat([...Array(n).keys()].filter(i => i % 2 === 1));
+    order.forEach((idx, o) => { pos[idx].t = -Math.PI / 2 + (slots[o] + .5) * 2 * Math.PI / Math.max(n, 1); });
+    // …e depois se afastam de lado (só no ângulo, sem mudar a distância) até não se sobreporem.
+    for (let it = 0; it < 600; it++) {
+      let worst = 0;
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+        const A = pos[i], B = pos[j];
+        const dd = Math.hypot(Math.cos(A.t) * A.d - Math.cos(B.t) * B.d, Math.sin(A.t) * A.d - Math.sin(B.t) * B.d), need = A.r + B.r + gap;
+        if (dd >= need) continue;
+        let dt = B.t - A.t;
+        while (dt > Math.PI) dt -= 2 * Math.PI;
+        while (dt < -Math.PI) dt += 2 * Math.PI;
+        const sg = dt >= 0 ? 1 : -1, step = Math.min(.04, (need - dd) / Math.max(A.d + B.d, 1));
+        A.t -= sg * step / 2; B.t += sg * step / 2; worst = Math.max(worst, need - dd);
+      }
+      if (worst < .5) break;
+    }
+    for (const q of pos) { q.x = cx + Math.cos(q.t) * q.d; q.y = cy + Math.sin(q.t) * q.d; }
+    let s = `<circle cx="${cx}" cy="${cy}" r="${r0}" style="fill:${P.coex}"/><text x="${cx}" y="${cy + Math.min(26 * k, r0 * .38) * .36}" text-anchor="middle" font-size="${Math.min(26 * k, r0 * .38)}" font-weight="700" style="fill:#fff">COEX</text>`;
+    for (const q of [...pos].sort((x, y) => y.r - x.r))
+      s += `<circle cx="${q.x}" cy="${q.y}" r="${q.r}" style="fill:${P['f' + q.a.rel]};stroke:${P[q.a.rel]}" stroke-width="${2 * k}"/>`;
     for (const q of pos) {
-      s += `<circle cx="${q.x}" cy="${q.y}" r="${q.r}" style="fill:${P[q.a.rel]};stroke:${P[q.a.rel]}" fill-opacity=".2" stroke-width="${2 * k}"/>`;
-      const { lines, fs } = fit(q.a.name, q.r, 14 * k, 6 * k, fam), lh = fs * 1.1, top = q.y - (lines.length - 1) * lh / 2 + fs * .35;
+      const { lines, fs } = fit(q.a.name, q.r, 15 * k, 6 * k, fam), lh = fs * 1.1, top = q.y - (lines.length - 1) * lh / 2 + fs * .35;
       s += `<text text-anchor="middle" font-size="${fs}" font-weight="600" style="fill:${P.ink}">${lines.map((l, j) => `<tspan x="${q.x}" y="${top + j * lh}">${esc(l)}</tspan>`).join('')}</text>`;
     }
-    if (!list.length) s += `<text x="${cx}" y="${cy + r0 + 28 * k}" text-anchor="middle" font-size="${14 * k}" style="fill:${P.mute}">${esc(emptyMsg || '')}</text>`;
+    if (!n) s += `<text x="${cx}" y="${cy + r0 + 28 * k}" text-anchor="middle" font-size="${14 * k}" style="fill:${P.mute}">${esc(emptyMsg || '')}</text>`;
     return s;
   }
 

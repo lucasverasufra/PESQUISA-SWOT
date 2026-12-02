@@ -45,8 +45,8 @@ button:active{transform:translateY(1px)}
 .rel button[aria-pressed=true][data-r=r]{background:var(--earth);border-color:var(--earth);color:#fff}
 textarea{min-height:44px;resize:vertical;font-size:15px}
 .add{display:flex;gap:8px;margin-bottom:10px}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chips button{font-weight:500;font-size:15px;border-style:dashed}
+.top h3{font:700 24px "Barlow Condensed",Barlow,sans-serif;margin:0;padding:6px 0}
+button:disabled,input:disabled{opacity:.5;cursor:not-allowed}
 .list{display:grid;gap:8px;margin:10px 0}
 .item{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:8px 8px 8px 12px}
 .item small{display:block;color:var(--mute)}
@@ -72,8 +72,9 @@ textarea{min-height:44px;resize:vertical;font-size:15px}
 <main class="wrap">
   <h2>Notas por ator</h2>
   <div id="cards"></div>
-  <div class="add"><input id="newname" placeholder="Outro ator (ex.: Ideflor-Bio)" autocomplete="off"><button id="addbtn" class="main">Incluir</button></div>
-  <div class="chips" id="chips"></div>
+  <h2 style="font-size:22px;margin:20px 0 4px">Outro ator</h2>
+  <p class="note" id="addinfo"></p>
+  <div class="add"><input id="newname" placeholder="Ex.: Ideflor-Bio" autocomplete="off"><button id="addbtn" class="main">Incluir</button></div>
 </main>
 
 <section class="wrap" aria-label="Entrevistas salvas">
@@ -94,18 +95,27 @@ textarea{min-height:44px;resize:vertical;font-size:15px}
 const IMP=['Quase não faz diferença','Ajuda pouco','Importante','Muito importante','Sem ele a COEX para'];
 const PROX=['Quase nunca há contato','Contato raro','De vez em quando','Contato frequente','Lado a lado, toda semana'];
 const REL={a:'Ajuda',n:'Neutra',r:'Atrapalha'};
-const START=['ICMBio','Vale','Compradores de jaborandi','Prefeitura de Parauapebas','Universidades (UFRA)','SEBRAE / OCB','Famílias dos cooperados','Cuia assingular','Ci Brasil'];
-const PRESETS=START.concat(['Compradores de sementes','Bancos e crédito','Outras cooperativas']);
+// Atores fixos: os avaliados na primeira entrevista (dados/venn-coex.csv). Cada entrevista pode incluir até 3 a mais.
+const FIXED=['ICMBio','Vale','Compradores de jaborandi','Prefeitura de Parauapebas','Universidades (UFRA)','SEBRAE / OCB','Famílias dos cooperados','Cuia assingular','Ci Brasil'];
+const MAX_EXTRA=3;
 const $=id=>document.getElementById(id);
 const uid=()=>Math.random().toString(36).slice(2,9);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
-const blank=names=>({meta:{nome:'',funcao:'',data:today()},actors:names.map(name=>({id:uid(),name,imp:null,prox:null,rel:'n',obs:''}))});
+const actor=(name,fixo)=>({id:uid(),name,fixo,imp:null,prox:null,rel:'n',obs:''});
+const blank=()=>({meta:{nome:'',funcao:'',data:today()},actors:FIXED.map(n=>actor(n,true))});
+const extras=()=>S.actors.filter(a=>!a.fixo);
 const cls=a=>a.imp>=4&&a.prox>=4?'Parceiro-chave':a.imp>=4?'Importante, mas distante':a.prox>=4?'Presente, pouco decisivo':'Periférico';
 
 let S,saved=[];
 try{const st=JSON.parse(localStorage.getItem('vennCoex')||'{}');S=st.cur;saved=st.saved||[]}catch(e){}
-if(!S||S.example)S=blank(S?.actors?.map(a=>a.name)||START);
+// Ajusta uma entrevista em andamento ao conjunto fixo, mantendo as notas já dadas.
+if(!S||S.example)S=blank();
+else{
+  const old=S.actors||[],key=n=>String(n||'').trim().toLowerCase(),fx=new Set(FIXED.map(key));
+  S.actors=FIXED.map(n=>{const o=old.find(a=>key(a.name)===key(n));return o?{...o,name:n,fixo:true}:actor(n,true)})
+    .concat(old.filter(a=>a.name?.trim()&&!fx.has(key(a.name))).slice(0,MAX_EXTRA).map(a=>({...a,fixo:false})));
+}
 const persist=()=>{try{localStorage.setItem('vennCoex',JSON.stringify({cur:S,saved}))}catch(e){}};
 const toast=t=>{const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove('on'),2200)};
 const scored=list=>list.filter(a=>a.imp!=null&&a.prox!=null&&a.name.trim());
@@ -113,7 +123,7 @@ const scored=list=>list.filter(a=>a.imp!=null&&a.prox!=null&&a.name.trim());
 function card(a){
   const btns=(key,lab)=>[1,2,3,4,5].map(v=>`<button data-k="${key}" data-v="${v}" aria-pressed="${a[key]===v}" aria-label="${lab} ${v}">${v}</button>`).join('');
   return `<div class="card${a.imp&&a.prox?' done':''}" data-id="${a.id}">
-  <div class="top"><input aria-label="Nome do ator" data-f="name" value="${esc(a.name)}"><button class="x" data-del aria-label="Remover ${esc(a.name)}">✕</button></div>
+  <div class="top">${a.fixo?`<h3>${esc(a.name)}</h3>`:`<input aria-label="Nome do ator" data-f="name" value="${esc(a.name)}"><button class="x" data-del aria-label="Remover ${esc(a.name)}">✕</button>`}</div>
   <div class="q"><span>Se ele sumisse, a COEX continuaria igual?</span><b>${a.imp?esc(IMP[a.imp-1]):'Importância'}</b></div>
   <div class="n5">${btns('imp','Importância')}</div>
   <div class="q"><span>Vocês têm contato sempre?</span><b>${a.prox?esc(PROX[a.prox-1]):'Proximidade'}</b></div>
@@ -123,8 +133,9 @@ function card(a){
 }
 function renderCards(){
   $('cards').innerHTML=S.actors.map(card).join('');
-  const have=new Set(S.actors.map(a=>a.name.trim().toLowerCase()));
-  $('chips').innerHTML=PRESETS.filter(p=>!have.has(p.toLowerCase())).map(p=>`<button data-preset="${esc(p)}">+ ${esc(p)}</button>`).join('');
+  const livre=MAX_EXTRA-extras().length;
+  $('addinfo').textContent=livre?`Você pode incluir mais ${livre} ator${livre>1?'es':''} nesta entrevista.`:'Limite de 3 atores extras atingido nesta entrevista.';
+  $('newname').disabled=$('addbtn').disabled=!livre;
 }
 function renderInfo(){
   $('count').textContent=`${scored(S.actors).length} de ${S.actors.length} atores com nota`;
@@ -138,29 +149,28 @@ $('cards').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const a=S.actors.find(x=>x.id===b.closest('.card').dataset.id);if(!a)return;
   if(b.dataset.k){a[b.dataset.k]=+b.dataset.v;changed(true)}
   else if(b.dataset.r){a.rel=b.dataset.r;changed(true)}
-  else if('del' in b.dataset){
+  else if('del' in b.dataset&&!a.fixo){
     if(b.dataset.sure){S.actors=S.actors.filter(x=>x!==a);changed(true);toast(`${a.name} removido`)}
     else{b.dataset.sure='1';b.textContent='?';b.setAttribute('aria-label','Toque de novo para remover');setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='✕'}},2500)}
   }
 });
 $('cards').addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)return;const a=S.actors.find(x=>x.id===e.target.closest('.card').dataset.id);a[f]=e.target.value;persist()});
-const addActor=name=>{name=name.trim();if(!name)return;if(S.actors.some(a=>a.name.trim().toLowerCase()===name.toLowerCase())){toast('Esse ator já está na lista');return}S.actors.push({id:uid(),name,imp:null,prox:null,rel:'n',obs:''});changed(true)};
+const addActor=name=>{name=name.trim();if(!name)return;if(extras().length>=MAX_EXTRA){toast('Limite de 3 atores extras por entrevista');return}if(S.actors.some(a=>a.name.trim().toLowerCase()===name.toLowerCase())){toast('Esse ator já está na lista');return}S.actors.push(actor(name,false));changed(true)};
 $('addbtn').addEventListener('click',()=>{addActor($('newname').value);$('newname').value=''});
 $('newname').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('addbtn').click()}});
-$('chips').addEventListener('click',e=>{const b=e.target.closest('[data-preset]');if(b)addActor(b.dataset.preset)});
 
 $('save').addEventListener('click',()=>{
   if(!scored(S.actors).length){toast('Dê pelo menos uma nota antes de salvar');return}
   const falta=S.actors.filter(a=>a.name.trim()&&(a.imp==null||a.prox==null)).length;
   saved.push({id:uid(),meta:{...S.meta},actors:S.actors.map(a=>({...a}))});
-  S=blank(S.actors.map(a=>a.name));persist();render();scrollTo({top:0,behavior:'smooth'});
+  S=blank();persist();render();scrollTo({top:0,behavior:'smooth'});
   toast(`Entrevista salva (${saved.length})${falta?`, ${falta} ator${falta>1?'es':''} sem nota`:''}. Pronto para a próxima.`);
 });
 $('reset').addEventListener('click',e=>{
   const b=e.currentTarget;
   if(!b.dataset.sure&&scored(S.actors).length){b.dataset.sure='1';b.textContent='Zerar notas? Toque de novo';setTimeout(()=>{delete b.dataset.sure;b.textContent='Nova entrevista'},3000);return}
   delete b.dataset.sure;b.textContent='Nova entrevista';
-  S=blank(S.actors.map(a=>a.name));persist();render();toast('Pronto para uma nova entrevista');
+  S=blank();persist();render();toast('Pronto para uma nova entrevista');
 });
 $('saved').addEventListener('click',e=>{
   const b=e.target.closest('[data-rm]');if(!b)return;

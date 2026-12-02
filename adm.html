@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1711);--ink:light-dark(#14211a,#e8efe9);--mute:light-dark(#56645b,#a3b2a8);--line:light-dark(#d5ddd7,#2c3c31);--panel:light-dark(#f2f6f2,#152219);--band:light-dark(#1f4d2b,#143820);--leaf:light-dark(#2e6b3b,#5fb071);--earth:light-dark(#b4441f,#e0734c);--neu:light-dark(#7d8580,#9aa39d);--F:var(--leaf);--W:var(--earth);--O:light-dark(#1d6684,#5aaed0);--T:light-dark(#8a5a12,#d9a443)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1711);--ink:light-dark(#14211a,#e8efe9);--mute:light-dark(#56645b,#a3b2a8);--line:light-dark(#d5ddd7,#2c3c31);--panel:light-dark(#f2f6f2,#152219);--band:light-dark(#1f4d2b,#143820);--leaf:light-dark(#2e6b3b,#5fb071);--earth:light-dark(#b4441f,#e0734c);--neu:light-dark(#7d8580,#9aa39d);--fa:light-dark(#d5e3d8,#1f3b27);--fn:light-dark(#e3e6e4,#2a302c);--fr:light-dark(#f2dace,#45261b);--F:var(--leaf);--W:var(--earth);--O:light-dark(#1d6684,#5aaed0);--T:light-dark(#8a5a12,#d9a443)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0}
@@ -36,7 +36,9 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 .stats div{background:var(--panel);border-radius:10px;padding:10px 12px}
 .stats b{display:block;font:700 30px "Barlow Condensed",sans-serif}
 .stats span{font-size:14px;color:var(--mute)}
-.mx{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
+.mx{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:8px}
+.mx .ax{font:600 14px Barlow,sans-serif;color:var(--mute);text-align:center;text-transform:uppercase;letter-spacing:.06em}
+.mx .ay{writing-mode:vertical-rl;transform:rotate(180deg);text-align:center;font:600 14px Barlow,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;padding:0 2px}
 .qd{border-radius:12px;padding:12px;background:color-mix(in srgb,var(--c) 10%,var(--bg));border-top:6px solid var(--c)}
 .qd h3{font-size:26px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;color:var(--c)}
 .qd h3 small{font:500 14px Barlow,sans-serif;color:var(--mute)}
@@ -46,6 +48,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 .qd li.dec{font-weight:600}.qd li.dec::before{background:var(--c)}
 .qd li span{display:block;font-weight:400;font-size:13px;color:var(--mute)}
 .empty{color:var(--mute);font-size:14px;margin:8px 0 0}
+@media(max-width:600px){.mx{gap:6px}.qd{padding:9px}.qd h3{font-size:20px;flex-direction:column;gap:0}.qd li{font-size:13px}.qd li span{font-size:12px}.mx .ax,.mx .ay{font-size:12px}}
 .two{display:grid;gap:18px}
 @media(min-width:900px){.two{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start}}
 .figbox{overflow-x:auto;border-radius:12px}
@@ -104,7 +107,7 @@ td.num2,th.num2{text-align:right;white-space:nowrap;font-variant-numeric:tabular
       <div>
         <div class="figbox"><div class="fig"><svg id="svg" role="img" aria-label="Diagrama de Venn (média)"></svg></div></div>
         <p class="swipe">Arraste o diagrama para o lado para ver tudo.</p>
-        <p class="key"><span><i class="dot" style="background:var(--leaf)"></i>Ajuda</span><span><i class="dot" style="background:var(--neu)"></i>Neutra</span><span><i class="dot" style="background:var(--earth)"></i>Atrapalha</span><span>Círculo maior = mais importante · mais perto da COEX = mais presente</span></p>
+        <p class="key"><span><i class="dot" style="background:var(--leaf)"></i>Ajuda</span><span><i class="dot" style="background:var(--neu)"></i>Neutra</span><span><i class="dot" style="background:var(--earth)"></i>Atrapalha</span><span>Círculo maior = mais importante · sobreposto à COEX = muito próximo · encostado = próximo · mais longe = menos contato</span></p>
       </div>
       <div class="two">
         <div>
@@ -128,7 +131,7 @@ const $=id=>document.getElementById(id);
 const {esc,f1}=VennDraw;
 const Q={F:'Forças',W:'Fraquezas',O:'Oportunidades',T:'Ameaças'},Q1={F:'Força',W:'Fraqueza',O:'Oportunidade',T:'Ameaça'},QK=['F','W','O','T'];
 const REL={a:'Ajuda',n:'Neutra',r:'Atrapalha'};
-const P={ring:'var(--line)',ink:'var(--ink)',mute:'var(--mute)',coex:'var(--leaf)',a:'var(--leaf)',n:'var(--neu)',r:'var(--earth)'};
+const P={ink:'var(--ink)',mute:'var(--mute)',coex:'var(--leaf)',a:'var(--leaf)',n:'var(--neu)',r:'var(--earth)',fa:'var(--fa)',fn:'var(--fn)',fr:'var(--fr)'};
 const cls=a=>a.imp>=4&&a.prox>=4?'Parceiro-chave':a.imp>=4?'Importante, mas distante':a.prox>=4?'Presente, pouco decisivo':'Periférico';
 const pessoa=r=>r.nome.trim()+'|'+r.data;
 let D=null,tab='swot',cur=null,acts=[],items=[];
@@ -194,10 +197,11 @@ function swot(list,n){
   }
   items=[...m.values()];
   $('s-stats').innerHTML=stat([[n,n===1?'entrevista':'entrevistas'],[list.length,'respostas'],[list.filter(r=>r.dec).length,'decisivas'],...QK.map(q=>[items.filter(i=>i.q===q).length,Q[q]])]);
-  $('mx').innerHTML=QK.map(q=>{
+  const cell=q=>{
     const arr=items.filter(i=>i.q===q).sort((a,b)=>b.dec-a.dec||b.quem.size-a.quem.size),nd=arr.filter(i=>i.dec).length;
     return `<div class="qd" style="--c:var(--${q})"><h3>${Q[q]}<small>${arr.length} ${arr.length===1?'item':'itens'}${nd?` · ${nd} decisivo${nd>1?'s':''}`:''}</small></h3>${arr.length?`<ol>${arr.map(i=>`<li class="${i.dec?'dec':''}">${esc(i.texto)}<span>${esc([...i.temas].join(', '))} · citado por ${i.quem.size} de ${n}${i.dec?` · decisivo para ${i.dec}`:''}</span></li>`).join('')}</ol>`:'<p class="empty">Nada anotado</p>'}</div>`;
-  }).join('');
+  };
+  $('mx').innerHTML=`<span></span><b class="ax">Ajuda a COEX</b><b class="ax">Atrapalha a COEX</b><b class="ay">Por dentro</b>${cell('F')}${cell('W')}<b class="ay">Fora</b>${cell('O')}${cell('T')}`;
 }
 
 function venn(list,n){
@@ -211,6 +215,7 @@ function venn(list,n){
   $('v-stats').innerHTML=stat([[n,n===1?'entrevista':'entrevistas'],[acts.length,'atores'],[acts.filter(a=>cls(a)==='Parceiro-chave').length,'parceiros-chave'],[acts.filter(a=>a.rel==='r').length,'atrapalham']]);
   const svg=$('svg'),bb=svg.getBoundingClientRect();
   svg.setAttribute('viewBox',`0 0 ${bb.width} ${bb.height}`);svg.innerHTML=VennDraw.svg(0,0,bb.width,bb.height,acts,P,1,'Sem dados');
+  const fb=document.querySelector('.figbox');if(!fb.dataset.c&&fb.scrollWidth>fb.clientWidth){fb.scrollLeft=(fb.scrollWidth-fb.clientWidth)/2;fb.dataset.c=1}
   const rk=acts.slice().sort((x,y)=>y.imp*y.prox-x.imp*x.prox);
   $('tb').innerHTML=rk.map(a=>`<tr><td><b>${esc(a.name)}</b>${n>1?` <small style="color:var(--mute)">(${a.n})</small>`:''}</td><td class="num2">${f1(a.imp)}</td><td class="num2">${f1(a.prox)}</td><td class="num2">${f1(Math.round(a.imp*a.prox*10)/10)}</td><td>${REL[a.rel]}</td><td>${cls(a)}</td></tr>`).join('')||'<tr><td colspan="6" class="note">Sem dados.</td></tr>';
   const ob=list.filter(r=>r.obs.trim());
@@ -223,7 +228,7 @@ $('who').addEventListener('change',render);
 new ResizeObserver(()=>{if(D&&tab==='venn')render()}).observe($('svg'));
 document.fonts?.ready.then(()=>{if(D&&tab==='venn')render()});
 
-const HEX={ring:'#cfd8d1',ink:'#14211a',mute:'#56645b',coex:'#2e6b3b',a:'#2e6b3b',n:'#7d8580',r:'#b4441f',F:'#2e6b3b',W:'#b4441f',O:'#1d6684',T:'#8a5a12'};
+const HEX={ink:'#14211a',mute:'#56645b',coex:'#2e6b3b',a:'#2e6b3b',n:'#7d8580',r:'#b4441f',fa:'#d5e3d8',fn:'#e3e6e4',fr:'#f2dace',F:'#2e6b3b',W:'#b4441f',O:'#1d6684',T:'#8a5a12'};
 const ARIAL='Arial, Helvetica, sans-serif';
 function baixar(nome,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;document.body.append(a);a.click();a.remove()}
 $('png').addEventListener('click',()=>{
@@ -233,7 +238,7 @@ $('png').addEventListener('click',()=>{
     s+=titulo('Diagrama de Venn · COEX Carajás')+VennDraw.svg(24,140,1000,880,acts,HEX,1.75,'Sem dados',ARIAL);
     const rk=acts.slice().sort((x,y)=>y.imp*y.prox-x.imp*x.prox);
     s+=`<text x="1080" y="196" font-size="30" font-weight="700" fill="${HEX.ink}">Ranking (importância × proximidade)</text>`+VennDraw.legendSVG(1080,220,792,780,rk,HEX,ARIAL);
-    s+=[['a','Ajuda'],['n','Neutra'],['r','Atrapalha']].map(([r,t],i)=>`<circle cx="${60+i*170}" cy="1040" r="11" fill="${HEX[r]}"/><text x="${80+i*170}" y="1049" font-size="26" fill="${HEX.ink}">${t}</text>`).join('')+`<text x="${W-48}" y="1049" text-anchor="end" font-size="24" fill="${HEX.mute}">Tamanho = importância · distância da COEX = proximidade</text>`;
+    s+=[['a','Ajuda'],['n','Neutra'],['r','Atrapalha']].map(([r,t],i)=>`<circle cx="${60+i*170}" cy="1040" r="11" fill="${HEX[r]}"/><text x="${80+i*170}" y="1049" font-size="26" fill="${HEX.ink}">${t}</text>`).join('')+`<text x="${W-48}" y="1049" text-anchor="end" font-size="24" fill="${HEX.mute}">Tamanho = importância · sobreposto à COEX = muito próximo · mais longe = menos contato</text>`;
   }else{
     const bw=(W-48*3)/2,bh=(H-170-48-24)/2,cut=t=>t.length>52?t.slice(0,51)+'…':t;
     s+=titulo('Análise SWOT · COEX Carajás')+`<text x="${W-48}" y="126" text-anchor="end" font-size="26" fill="${HEX.mute}">Em negrito: decisivo para a COEX</text>`;

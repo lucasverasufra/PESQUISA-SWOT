@@ -30,6 +30,7 @@ header p{margin:6px 0 16px;color:#d6e6d9;max-width:66ch}
 input,select{font:16px Barlow,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;width:100%}
 header input{background:#fff;color:#14211a;border-color:transparent}
 input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--W);outline-offset:2px}
+button:disabled,input:disabled,select:disabled{opacity:.5;cursor:not-allowed}
 button{font:600 16px Barlow,system-ui,sans-serif;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 14px;cursor:pointer}
 button.main{background:var(--F);border-color:var(--F);color:#fff}
 button:active{transform:translateY(1px)}
@@ -101,7 +102,7 @@ button:active{transform:translateY(1px)}
       <div id="cI"></div>
       <h3 class="grp">Fora da COEX</h3>
       <div id="cE"></div>
-      <div class="card"><h3>Outro tema</h3><div class="addt"><input id="nt" autocomplete="off" placeholder="Ex.: Comunicação"><select id="nk" aria-label="Tipo do tema"><option value="I">Por dentro</option><option value="E">Fora</option></select><button id="addt" class="main">Incluir</button></div></div>
+      <div class="card"><h3>Outro tema</h3><p class="hint" id="ntinfo" style="margin:0"></p><div class="addt"><input id="nt" autocomplete="off" placeholder="Ex.: Comunicação"><select id="nk" aria-label="Tipo do tema"><option value="I">Por dentro</option><option value="E">Fora</option></select><button id="addt" class="main">Incluir</button></div></div>
     </div>
   </section>
 
@@ -124,18 +125,20 @@ button:active{transform:translateY(1px)}
 
 <script>
 {
+// Temas fixos: os que foram usados na primeira entrevista (dados/swot-coex.csv).
+const MAX_EXTRA=3;
 const DEF=[
  ['coleta','Coleta e manejo','I','quantidade e qualidade da folha e da semente, o trabalho na mata'],
  ['estrutura','Estrutura e beneficiamento','I','secagem, armazém, equipamentos, sede'],
  ['gestao','Gestão e controles','I','planejamento da safra, registros, prestação de contas'],
  ['dinheiro','Dinheiro e pagamentos','I','capital de giro, pagar o cooperado em dia, reserva para a entressafra'],
  ['pessoas','Cooperados e participação','I','união do grupo, assembleias, novas lideranças, jovens'],
- ['vendas','Vendas e negociação','I','como vendem, contratos, preço que conseguem negociar'],
+ ['extrativismo','Extrativismo único e legalizado','I',''],
  ['mercado','Mercado e compradores','E','procura pelos produtos, quantos compradores existem, preço'],
  ['parceiros','Parceiros e apoio','E','ICMBio, Vale, universidades, SEBRAE, prefeitura'],
- ['regras','Regras e território','E','licenças na Flona, mineração, acesso às áreas de coleta'],
  ['clima','Clima e floresta','E','seca, queimadas, quanto a mata se recupera'],
- ['programas','Programas e crédito','E','editais, financiamento, políticas públicas']
+ ['ocb','OCB','E',''],
+ ['venda','Venda de empresa para consumidor direto','E','']
 ].map(([id,name,kind,hint])=>({id,name,kind,hint,def:true}));
 const ASK={F:'O que funciona bem nisso?',W:'O que dá trabalho ou está faltando nisso?',O:'O que está acontecendo lá fora nisso que pode ajudar a COEX?',T:'E o que pode atrapalhar a COEX?'};
 const Q={F:'Forças',W:'Fraquezas',O:'Oportunidades',T:'Ameaças'},Q1={F:'Força',W:'Fraqueza',O:'Oportunidade',T:'Ameaça'};
@@ -144,13 +147,23 @@ const $=id=>document.getElementById(id);
 const uid=()=>Math.random().toString(36).slice(2,9);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
-const blank=()=>({meta:{nome:'',funcao:'',data:today()},example:false,items:[]});
+const blank=()=>({meta:{nome:'',funcao:'',data:today()},items:[],extra:[]});
 
-let S,saved=[],themes=DEF.slice();
-try{const st=JSON.parse(localStorage.getItem('swotAberta')||'{}');S=st.cur;saved=st.saved||[];if(st.extra)themes=DEF.concat(st.extra)}catch(e){}
-const persist=()=>{try{localStorage.setItem('swotAberta',JSON.stringify({cur:S,saved,extra:themes.filter(t=>!t.def)}))}catch(e){}};
+let S,saved=[],oldExtra=[];
+try{const st=JSON.parse(localStorage.getItem('swotAberta')||'{}');S=st.cur;saved=st.saved||[];oldExtra=st.extra||[]}catch(e){}
+const persist=()=>{try{localStorage.setItem('swotAberta',JSON.stringify({cur:S,saved}))}catch(e){}};
+// Temas da entrevista atual: os fixos + até 3 incluídos nela.
+const themes=()=>DEF.concat(S.extra||[]);
+// Ajusta respostas antigas: temas que viraram fixos passam para o fixo; os que não existem mais saem.
+function migrar(){
+  if(!S||S.example){S=blank();return}
+  const byName=new Map(DEF.map(t=>[t.name.toLowerCase(),t.id])),extra=[];
+  for(const t of (S.extra||oldExtra)){const f=byName.get(t.name.toLowerCase());if(f)S.items.forEach(i=>{if(i.theme===t.id)i.theme=f});else if(extra.length<MAX_EXTRA)extra.push({...t,def:false})}
+  S.extra=extra;
+  const ok=new Set(themes().map(t=>t.id));S.items=S.items.filter(i=>ok.has(i.theme));
+}
 const toast=t=>{const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove('on'),2200)};
-const tname=id=>themes.find(t=>t.id===id)?.name||'';
+const tname=id=>themes().find(t=>t.id===id)?.name||'';
 const valid=list=>list.filter(i=>i.text.trim());
 
 function block(t,q){
@@ -165,11 +178,14 @@ function cardHTML(t){
   ${t.hint?`<p class="hint">Pense em: ${esc(t.hint)}</p>`:''}${qs.map(q=>block(t,q)).join('')}</div>`;
 }
 function renderCards(){
-  $('cI').innerHTML=themes.filter(t=>t.kind==='I').map(cardHTML).join('');
-  $('cE').innerHTML=themes.filter(t=>t.kind==='E').map(cardHTML).join('');
+  $('cI').innerHTML=themes().filter(t=>t.kind==='I').map(cardHTML).join('');
+  $('cE').innerHTML=themes().filter(t=>t.kind==='E').map(cardHTML).join('');
+  const livre=MAX_EXTRA-S.extra.length;
+  $('ntinfo').textContent=livre?`Você pode incluir mais ${livre} tema${livre>1?'s':''} nesta entrevista.`:'Limite de 3 temas extras atingido nesta entrevista.';
+  for(const id of ['nt','nk','addt'])$(id).disabled=!livre;
 }
 function refreshCard(id,focusQ){
-  const el=document.querySelector(`.card[data-id="${CSS.escape(id)}"]`),t=themes.find(x=>x.id===id);if(!el||!t)return;
+  const el=document.querySelector(`.card[data-id="${CSS.escape(id)}"]`),t=themes().find(x=>x.id===id);if(!el||!t)return;
   el.outerHTML=cardHTML(t);
   if(focusQ)document.querySelector(`.card[data-id="${CSS.escape(id)}"] [data-new="${focusQ}"]`)?.focus();
 }
@@ -195,7 +211,7 @@ $('qa').addEventListener('click',e=>{
   if(b.dataset.add){addFrom(card,b.dataset.add);return}
   if('rmt' in b.dataset){
     if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Confirmar';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Remover tema'}},2500);return}
-    themes=themes.filter(t=>t.id!==card.dataset.id);S.items=S.items.filter(i=>i.theme!==card.dataset.id);persist();renderCards();renderOut();toast('Tema removido');return;
+    S.extra=S.extra.filter(t=>t.id!==card.dataset.id);S.items=S.items.filter(i=>i.theme!==card.dataset.id);persist();renderCards();renderOut();toast('Tema removido');return;
   }
   const row=b.closest('[data-i]');if(!row)return;const i=S.items.find(x=>x.id===row.dataset.i);if(!i)return;
   if('dec' in b.dataset){i.dec=!i.dec;b.setAttribute('aria-pressed',i.dec);touched()}
@@ -205,8 +221,9 @@ $('qa').addEventListener('keydown',e=>{const q=e.target.dataset?.new;if(q&&e.key
 $('qa').addEventListener('input',e=>{if(e.target.dataset.f!=='text')return;const i=S.items.find(x=>x.id===e.target.closest('[data-i]').dataset.i);if(i){i.text=e.target.value;touched()}});
 $('addt').addEventListener('click',()=>{
   const name=$('nt').value.trim();if(!name){toast('Escreva o nome do tema');return}
-  if(themes.some(t=>t.name.toLowerCase()===name.toLowerCase())){toast('Esse tema já existe');return}
-  themes.push({id:'x'+uid(),name,kind:$('nk').value,hint:'',def:false});$('nt').value='';persist();renderCards();toast('Tema incluído');
+  if(S.extra.length>=MAX_EXTRA){toast('Limite de 3 temas extras por entrevista');return}
+  if(themes().some(t=>t.name.toLowerCase()===name.toLowerCase())){toast('Esse tema já existe');return}
+  S.extra.push({id:'x'+uid(),name,kind:$('nk').value,hint:'',def:false});$('nt').value='';persist();renderCards();toast('Tema incluído');
 });
 $('nt').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('addt').click()}});
 $('save').addEventListener('click',()=>{
@@ -235,7 +252,7 @@ $('csv').addEventListener('click',()=>{
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv'}));
   a.download='swot-coex.csv';document.body.append(a);a.click();a.remove();toast('Planilha gerada');
 });
-if(!S||S.example)S=blank();
+migrar();persist();
 render();
 }
 </script>
