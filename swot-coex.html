@@ -12,11 +12,12 @@
    PICTURE the SWOT matrix filling itself as answers are written, decisive items on top
    COLOUR white ground; forças leaf green, fraquezas laterite, oportunidades river blue, ameaças ore ochre
    TYPE Barlow Condensed for titles + Barlow for text
-   LAYOUT laptop: questions left, matrix sticky right; phone: title, questions (what the interviewer needs), matrix */
+   LAYOUT one column of questions; the matrix lives in the ADM page */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1711);--ink:light-dark(#14211a,#e8efe9);--mute:light-dark(#56645b,#a3b2a8);--line:light-dark(#d5ddd7,#2c3c31);--panel:light-dark(#f2f6f2,#152219);--band:light-dark(#1f4d2b,#143820);--F:light-dark(#2e6b3b,#5fb071);--W:light-dark(#b4441f,#e0734c);--O:light-dark(#1d6684,#5aaed0);--T:light-dark(#8a5a12,#d9a443)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
 h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;letter-spacing:-.01em;margin:0}
@@ -83,7 +84,7 @@ button:active{transform:translateY(1px)}
 <body>
 <header>
   <h1>Análise SWOT da COEX</h1>
-  <p>Entrevista por temas, com as mesmas perguntas em cada um. Cada resposta anotada vai direto para o quadrante certo da matriz.</p>
+  <p>Entrevista por temas, com as mesmas perguntas em cada um. A matriz SWOT com os resultados fica na área ADM. <a href="./" style="color:#d6e6d9">Início</a></p>
   <div class="meta">
     <label for="m-nome">Entrevistado<input id="m-nome" autocomplete="off" placeholder="Nome ou apelido"></label>
     <label for="m-funcao">Função na COEX<input id="m-funcao" autocomplete="off" placeholder="Ex.: coletor, diretoria"></label>
@@ -91,12 +92,10 @@ button:active{transform:translateY(1px)}
   </div>
 </header>
 
-<main class="wrap two">
+<main class="wrap" style="max-width:820px">
   <section aria-label="Perguntas por tema">
     <div class="how"><b>Como conduzir</b>
       <ul><li>Em cada tema, faça as duas perguntas na ordem e anote as respostas em poucas palavras.</li><li>Depois de cada resposta, pergunte: "Isso é decisivo para a COEX?" Se for, toque em <b>Decisivo</b>.</li><li>Leia o "Pense em" só se a pessoa travar.</li></ul></div>
-    <p class="flag" id="exflag" hidden>Respostas de exemplo, só para você ver a matriz funcionando. Toque em <b>Nova entrevista</b> lá embaixo para zerar.</p>
-    <p class="note" id="medianote" hidden>Mostrando a junção de todas as entrevistas salvas. Volte para <b>Esta entrevista</b> para anotar.</p>
     <div id="qa">
       <h3 class="grp">Por dentro da COEX</h3>
       <div id="cI"></div>
@@ -106,31 +105,21 @@ button:active{transform:translateY(1px)}
     </div>
   </section>
 
-  <section class="side" id="matriz" aria-label="Matriz SWOT">
-    <div class="seg" role="group" aria-label="O que mostrar">
-      <button id="v-atual" aria-pressed="true">Esta entrevista</button>
-      <button id="v-media" aria-pressed="false">Junção do grupo</button>
-    </div>
-    <div class="mx" id="mx"></div>
-    <p class="note">Em negrito, com bolinha cheia: itens marcados como decisivos. Embaixo de cada item, o tema de onde ele veio.</p>
-  </section>
 </main>
 
-<section class="wrap" aria-label="Entrevistas salvas">
+<section class="wrap" style="max-width:820px" aria-label="Entrevistas salvas">
   <div>
     <h2>Entrevistas salvas</h2>
-    <p class="note">Ficam guardadas neste aparelho. A junção do grupo reúne os itens iguais e mostra quantas pessoas citaram cada um.</p>
+    <p class="note">Ficam guardadas neste aparelho. Aparecem na área ADM aberta neste aparelho. Baixe a planilha e envie para juntar com as dos outros aparelhos.</p>
     <div class="list" id="saved"></div>
     <div class="row">
-      <button id="png">Baixar imagem para slide</button>
       <button id="csv">Baixar planilha (CSV)</button>
-      <button id="copy">Copiar resumo</button>
       <button id="reset">Nova entrevista</button>
     </div>
   </div>
 </section>
 
-<div class="bar"><span id="count"></span><a href="#matriz" style="color:var(--F);font-weight:600;margin-right:6px">Ver matriz</a><button class="main" id="save">Salvar entrevista</button></div>
+<div class="bar"><span id="count"></span><button class="main" id="save">Salvar entrevista</button></div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -155,10 +144,9 @@ const $=id=>document.getElementById(id);
 const uid=()=>Math.random().toString(36).slice(2,9);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
-const example=()=>({meta:{nome:'',funcao:'',data:today()},example:true,items:[['coleta','F','Conhecem bem o manejo do jaborandi',true],['coleta','W','Coleta depende da época de safra',false],['dinheiro','W','Pouco capital de giro na entressafra',true],['gestao','W','Controles ainda no caderno',false],['pessoas','F','Grupo unido, todo mundo se ajuda',false],['mercado','T','Poucos compradores para o jaborandi',true],['mercado','O','Procura por sementes para reflorestamento',true],['parceiros','O','Projeto de sementes com a Vale',false],['regras','T','Mineração avançando perto das áreas de coleta',false]].map(([theme,q,text,dec])=>({id:uid(),theme,q,text,dec}))});
 const blank=()=>({meta:{nome:'',funcao:'',data:today()},example:false,items:[]});
 
-let S,saved=[],themes=DEF.slice(),view='atual';
+let S,saved=[],themes=DEF.slice();
 try{const st=JSON.parse(localStorage.getItem('swotAberta')||'{}');S=st.cur;saved=st.saved||[];if(st.extra)themes=DEF.concat(st.extra)}catch(e){}
 const persist=()=>{try{localStorage.setItem('swotAberta',JSON.stringify({cur:S,saved,extra:themes.filter(t=>!t.def)}))}catch(e){}};
 const toast=t=>{const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove('on'),2200)};
@@ -177,8 +165,6 @@ function cardHTML(t){
   ${t.hint?`<p class="hint">Pense em: ${esc(t.hint)}</p>`:''}${qs.map(q=>block(t,q)).join('')}</div>`;
 }
 function renderCards(){
-  const media=view==='media';
-  $('qa').hidden=media;$('medianote').hidden=!media;$('exflag').hidden=media||!S.example;
   $('cI').innerHTML=themes.filter(t=>t.kind==='I').map(cardHTML).join('');
   $('cE').innerHTML=themes.filter(t=>t.kind==='E').map(cardHTML).join('');
 }
@@ -188,33 +174,16 @@ function refreshCard(id,focusQ){
   if(focusQ)document.querySelector(`.card[data-id="${CSS.escape(id)}"] [data-new="${focusQ}"]`)?.focus();
 }
 
-function joined(){
-  const map=new Map();
-  for(const it of saved)for(const i of valid(it.items)){
-    const k=i.q+'|'+i.text.trim().toLowerCase();let m=map.get(k);
-    if(!m){m={q:i.q,text:i.text.trim(),themes:new Set(),n:0,dec:0};map.set(k,m)}
-    m.n++;if(i.dec)m.dec++;if(i.tname)m.themes.add(i.tname);
-  }
-  return [...map.values()].map(m=>({...m,tname:[...m.themes].join(', '),dec:m.dec>0,decN:m.dec}));
-}
-const data=()=>view==='media'?joined():valid(S.items).map(i=>({...i,text:i.text.trim(),tname:tname(i.theme)}));
-const byQ=list=>Object.fromEntries(QK.map(q=>[q,list.filter(i=>i.q===q).sort((a,b)=>(b.decN??+b.dec)-(a.decN??+a.dec)||(b.n||0)-(a.n||0))]));
-
 function renderOut(){
-  const g=byQ(data());
-  $('mx').innerHTML=QK.map(q=>{const arr=g[q],nd=arr.filter(i=>i.dec).length;
-    return `<div class="qd" style="--c:var(--${q})"><h3>${Q[q]}<small>${arr.length} ${arr.length===1?'item':'itens'}${nd?` · ${nd} decisivo${nd>1?'s':''}`:''}</small></h3>${arr.length?`<ol>${arr.map(i=>`<li class="${i.dec?'dec':''}">${esc(i.text)}<span>${esc(i.tname)}${i.n?` · citado por ${i.n} de ${saved.length}`:''}${i.decN?` · decisivo para ${i.decN}`:''}</span></li>`).join('')}</ol>`:'<p class="empty">Nada anotado ainda</p>'}</div>`}).join('');
   const n=valid(S.items).length;
-  $('count').textContent=view==='media'?`Junção de ${saved.length} entrevista${saved.length===1?'':'s'}`:`${n} resposta${n===1?'':'s'} anotada${n===1?'':'s'}`;
-  $('v-media').textContent=`Junção do grupo (${saved.length})`;
+  $('count').textContent=`${n} resposta${n===1?'':'s'} anotada${n===1?'':'s'}`;
   $('saved').innerHTML=saved.length?saved.map(it=>`<div class="sv"><div>${esc(it.meta.nome||'Sem nome')}<small>${esc(it.meta.funcao||'função não informada')} · ${esc(it.meta.data||'')} · ${valid(it.items).length} respostas</small></div><button data-rm="${esc(it.id)}">Excluir</button></div>`).join(''):'<p class="note">Nenhuma entrevista salva ainda.</p>';
 }
 function render(){
   $('m-nome').value=S.meta.nome;$('m-funcao').value=S.meta.funcao;$('m-data').value=S.meta.data;
-  $('v-atual').setAttribute('aria-pressed',view==='atual');$('v-media').setAttribute('aria-pressed',view==='media');
   renderCards();renderOut();
 }
-const touched=()=>{if(S.example){S.example=false;$('exflag').hidden=true}persist();renderOut()};
+const touched=()=>{persist();renderOut()};
 
 for(const k of ['nome','funcao','data'])$('m-'+k).addEventListener('input',e=>{S.meta[k]=e.target.value;persist()});
 function addFrom(card,q){
@@ -240,20 +209,16 @@ $('addt').addEventListener('click',()=>{
   themes.push({id:'x'+uid(),name,kind:$('nk').value,hint:'',def:false});$('nt').value='';persist();renderCards();toast('Tema incluído');
 });
 $('nt').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('addt').click()}});
-$('v-atual').addEventListener('click',()=>{view='atual';render()});
-$('v-media').addEventListener('click',()=>{view='media';render()});
 $('save').addEventListener('click',()=>{
-  if(view==='media'){view='atual';render();return}
   if(!valid(S.items).length){toast('Anote pelo menos uma resposta antes de salvar');return}
-  if(S.example){toast('Essas são respostas de exemplo. Toque em Nova entrevista para começar');return}
   saved.push({id:uid(),meta:{...S.meta},items:valid(S.items).map(i=>({q:i.q,text:i.text.trim(),dec:!!i.dec,tname:tname(i.theme)}))});
   S=blank();persist();render();scrollTo({top:0,behavior:'smooth'});
   toast(`Entrevista salva (${saved.length}). Pronto para a próxima.`);
 });
 $('reset').addEventListener('click',e=>{
   const b=e.currentTarget;
-  if(!b.dataset.sure&&valid(S.items).length&&!S.example){b.dataset.sure='1';b.textContent='Apagar respostas? Toque de novo';setTimeout(()=>{delete b.dataset.sure;b.textContent='Nova entrevista'},3000);return}
-  delete b.dataset.sure;b.textContent='Nova entrevista';S=blank();view='atual';persist();render();scrollTo({top:0,behavior:'smooth'});toast('Pronto para uma nova entrevista');
+  if(!b.dataset.sure&&valid(S.items).length){b.dataset.sure='1';b.textContent='Apagar respostas? Toque de novo';setTimeout(()=>{delete b.dataset.sure;b.textContent='Nova entrevista'},3000);return}
+  delete b.dataset.sure;b.textContent='Nova entrevista';S=blank();persist();render();scrollTo({top:0,behavior:'smooth'});toast('Pronto para uma nova entrevista');
 });
 $('saved').addEventListener('click',e=>{
   const b=e.target.closest('[data-rm]');if(!b)return;
@@ -261,48 +226,17 @@ $('saved').addEventListener('click',e=>{
   saved=saved.filter(it=>it.id!==b.dataset.rm);persist();renderOut();toast('Entrevista excluída');
 });
 
-const dlP=window.claude?.use?window.claude.use('downloads').catch(()=>null):Promise.resolve(null);
-async function saveFile(filename,blob){
-  const dl=await dlP;
-  if(dl){try{await dl.save({filename,data:blob});toast('Arquivo salvo')}catch(err){toast(err?.code==='declined'?'Download cancelado':'Não deu para baixar aqui. Use Copiar resumo.')}return}
-  try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.append(a);a.click();a.remove();toast('Arquivo gerado')}catch(err){toast('Não deu para baixar aqui. Use Copiar resumo.')}
-}
-const who=()=>view==='media'?`Junção de ${saved.length} entrevista${saved.length===1?'':'s'}`:[S.meta.nome||'Entrevista',S.meta.funcao,S.meta.data].filter(Boolean).join(' · ');
-$('png').addEventListener('click',()=>{
-  const W=1920,H=1080,g=byQ(data()),bw=(W-48*3)/2,bh=(H-170-48-24)/2;
-  const cut=s=>s.length>50?s.slice(0,49)+'…':s;
-  let s=`<rect width="${W}" height="${H}" fill="#ffffff"/><text x="48" y="92" font-size="60" font-weight="700" fill="#14211a">Análise SWOT · COEX Carajás</text><text x="48" y="140" font-size="30" fill="#56645b">${esc(who())}</text><text x="${W-48}" y="140" text-anchor="end" font-size="26" fill="#56645b">Em negrito: decisivo para a COEX</text>`;
-  QK.forEach((q,k)=>{
-    const x=48+(k%2)*(bw+48),y=170+Math.floor(k/2)*(bh+24);
-    s+=`<rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="18" fill="${HEX[q]}" fill-opacity=".09"/><rect x="${x}" y="${y}" width="${bw}" height="10" rx="5" fill="${HEX[q]}"/><text x="${x+28}" y="${y+66}" font-size="44" font-weight="700" fill="${HEX[q]}">${Q[q]}</text>`;
-    g[q].slice(0,5).forEach((i,j)=>{s+=`<text x="${x+28}" y="${y+124+j*58}" font-size="32" font-weight="${i.dec?700:400}" fill="#14211a">• ${esc(cut(i.text))}</text>`});
-    if(g[q].length>5)s+=`<text x="${x+bw-28}" y="${y+66}" text-anchor="end" font-size="26" fill="#56645b">+ ${g[q].length-5} itens</text>`;
-    if(!g[q].length)s+=`<text x="${x+28}" y="${y+124}" font-size="30" fill="#56645b">Nada anotado</text>`;
-  });
-  const str=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Arial,Helvetica,sans-serif">${s}</svg>`;
-  const img=new Image();
-  img.onload=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(img,0,0);c.toBlob(b=>b?saveFile('swot-coex.png',b):toast('Não deu para gerar a imagem'),'image/png')};
-  img.onerror=()=>toast('Não deu para gerar a imagem');
-  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(str);
-});
 $('csv').addEventListener('click',()=>{
   const src=saved.length?saved:[{meta:S.meta,items:valid(S.items).map(i=>({...i,tname:tname(i.theme)}))}];
   const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
   const rows=[['Entrevistado','Função','Data','Tema','Quadrante','Resposta','Decisivo']];
   for(const it of src)for(const i of valid(it.items))rows.push([it.meta.nome,it.meta.funcao,it.meta.data,i.tname,Q1[i.q],i.text.trim(),i.dec?'Sim':'Não']);
-  saveFile('swot-coex.csv',new Blob(['﻿'+rows.map(r=>r.map(q).join(';')).join('\r\n')]));
+  if(rows.length<2){toast('Nada para baixar ainda');return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv'}));
+  a.download='swot-coex.csv';document.body.append(a);a.click();a.remove();toast('Planilha gerada');
 });
-$('copy').addEventListener('click',async()=>{
-  const g=byQ(data());
-  let txt=`Análise SWOT – COEX (${who()})\n`;
-  for(const q of QK)txt+=`\n${Q[q]}:\n`+(g[q].map(i=>`- ${i.text}${i.dec?' (decisivo)':''}${i.n?` – citado por ${i.n} de ${saved.length}`:''}`).join('\n')||'- nada anotado');
-  try{await navigator.clipboard.writeText(txt);toast('Resumo copiado')}catch(e){toast('Não deu para copiar aqui')}
-});
-
-const hot=window.claude?.hot;
-hot?.snapshot?.(()=>({cur:S,saved,extra:themes.filter(t=>!t.def)}));
-const start=d=>{if(d&&d.cur){S=d.cur;saved=d.saved||saved;if(d.extra)themes=DEF.concat(d.extra)}if(!S)S=example();render()};
-hot?.ready?hot.ready(start):start(hot?.data);
+if(!S||S.example)S=blank();
+render();
 }
 </script>
 </body>
