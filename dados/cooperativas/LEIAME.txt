@@ -1,0 +1,2 @@
+Coloque aqui os CSVs baixados do formulário "Diagrama de VENN COOPERATIVAS"
+(arquivo venn-cooperativas.csv) e rode: python3 ferramentas/gerar_adm.py

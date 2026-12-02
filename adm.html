@@ -27,7 +27,8 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 .lock{max-width:380px;margin:40px auto;display:grid;gap:10px}
 .lock .row{display:flex;gap:8px}.lock input{flex:1;font-size:22px;letter-spacing:.2em}
 .err{color:var(--earth);font-weight:600;min-height:1.5em;margin:0}
-.tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:10px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--line);padding-bottom:10px}
+.tg{font:600 13px Barlow,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;margin:0 2px 0 10px}.tg:first-child{margin-left:0}
 .tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .bar label{display:flex;gap:8px;align-items:center;font-size:15px;color:var(--mute)}
@@ -72,8 +73,8 @@ td.num2,th.num2{text-align:right;white-space:nowrap;font-variant-numeric:tabular
 </head>
 <body>
 <header>
-  <div><h1>Área ADM</h1><p>Resultados das entrevistas da COEX, separados por análise.</p></div>
-  <a href="./">← Voltar ao início</a>
+  <div><h1>Área ADM</h1><p>Resultados das entrevistas, separados por pasta e por análise.</p></div>
+  <a href="index.html">← Voltar ao início</a>
 </header>
 
 <main class="wrap">
@@ -85,10 +86,14 @@ td.num2,th.num2{text-align:right;white-space:nowrap;font-variant-numeric:tabular
 
   <div id="app" hidden>
     <div class="tabs" role="tablist">
-      <button role="tab" id="t-swot" aria-selected="true" aria-controls="p-swot">Resultado SWOT</button>
-      <button role="tab" id="t-venn" aria-selected="false" aria-controls="p-venn">Resultado Venn</button>
+      <span class="tg">COEX</span>
+      <button role="tab" id="t-swot" aria-selected="true" aria-controls="p-swot">Análise SWOT</button>
+      <button role="tab" id="t-venn" aria-selected="false" aria-controls="p-venn">Diagrama de Venn</button>
+      <span class="tg">COOPERATIVAS</span>
+      <button role="tab" id="t-coop" aria-selected="false" aria-controls="p-venn">Diagrama de Venn</button>
     </div>
     <div class="bar" style="margin:14px 0">
+      <label for="coop" id="coopbox" hidden>Cooperativa <select id="coop"></select></label>
       <label for="who">Entrevistado <select id="who"></select></label>
       <span class="note" id="gen"></span>
       <button class="sp" id="png">Baixar imagem para slide</button>
@@ -107,7 +112,7 @@ td.num2,th.num2{text-align:right;white-space:nowrap;font-variant-numeric:tabular
       <div>
         <div class="figbox"><div class="fig"><svg id="svg" role="img" aria-label="Diagrama de Venn (média)"></svg></div></div>
         <p class="swipe">Arraste o diagrama para o lado para ver tudo.</p>
-        <p class="key"><span><i class="dot" style="background:var(--leaf)"></i>Ajuda</span><span><i class="dot" style="background:var(--neu)"></i>Neutra</span><span><i class="dot" style="background:var(--earth)"></i>Atrapalha</span><span>Círculo maior = mais importante · sobreposto à COEX = proximidade 5 · encostado na COEX = 4 · encostado no anel tracejado = 3, 2 ou 1</span></p>
+        <p class="key"><span><i class="dot" style="background:var(--leaf)"></i>Ajuda</span><span><i class="dot" style="background:var(--neu)"></i>Neutra</span><span><i class="dot" style="background:var(--earth)"></i>Atrapalha</span><span>Círculo maior = mais importante · sobreposto ao círculo central = proximidade 5 · encostado nele = 4 · encostado no anel tracejado = 3, 2 ou 1</span></p>
       </div>
       <div class="two">
         <div>
@@ -154,17 +159,19 @@ $('out').addEventListener('click',()=>{sessionStorage.removeItem('admPw');D=null
 
 // Junta as entrevistas salvas neste aparelho (páginas de entrevista) com as do arquivo.
 function local(){
-  const L={swot:[],venn:[]};let st;
+  const L={swot:[],venn:[],coop:[]};let st;
   try{st=JSON.parse(localStorage.getItem('swotAberta')||'{}')}catch(e){st={}}
   for(const it of st.saved||[])for(const i of it.items||[])if(i.text?.trim())L.swot.push({nome:it.meta.nome||'',funcao:it.meta.funcao||'',data:it.meta.data||'',tema:i.tname||'',q:i.q,texto:i.text.trim(),dec:!!i.dec});
   try{st=JSON.parse(localStorage.getItem('vennCoex')||'{}')}catch(e){st={}}
   for(const it of st.saved||[])for(const a of it.actors||[])if(a.name?.trim()&&a.imp!=null&&a.prox!=null)L.venn.push({nome:it.meta.nome||'',funcao:it.meta.funcao||'',data:it.meta.data||'',ator:a.name.trim(),imp:a.imp,prox:a.prox,rel:['a','n','r'].includes(a.rel)?a.rel:'n',obs:a.obs||''});
+  try{st=JSON.parse(localStorage.getItem('vennCooperativas')||'{}')}catch(e){st={}}
+  for(const it of st.saved||[])for(const a of it.actors||[])if(it.meta.coop?.trim()&&a.name?.trim()&&a.imp!=null&&a.prox!=null)L.coop.push({coop:it.meta.coop.trim(),nome:it.meta.nome||'',funcao:it.meta.funcao||'',data:it.meta.data||'',ator:a.name.trim(),imp:a.imp,prox:a.prox,rel:['a','n','r'].includes(a.rel)?a.rel:'n',obs:a.obs||''});
   return L;
 }
 const norm=r=>JSON.stringify(Object.keys(r).sort().map(k=>typeof r[k]==='string'?r[k].trim().toLowerCase():r[k]));
 function juntar(){
   const L=local();let novos=0;
-  for(const t of ['swot','venn']){const ja=new Set(D[t].map(norm));for(const r of L[t])if(!ja.has(norm(r))){D[t].push(r);ja.add(norm(r));novos++}}
+  for(const t of ['swot','venn','coop']){D[t]||=[];const ja=new Set(D[t].map(norm));for(const r of L[t])if(!ja.has(norm(r))){D[t].push(r);ja.add(norm(r));novos++}}
   return novos;
 }
 function mostrar(){
@@ -177,11 +184,23 @@ function pessoas(rows){
   const m=new Map();for(const r of rows){const k=pessoa(r);if(!m.has(k))m.set(k,r)}
   return [...m.entries()].map(([k,r])=>({k,label:`${r.nome.trim()||'Sem nome'} · ${r.data.split('-').reverse().join('/')}`}));
 }
+const ck=s=>String(s||'').trim().toLowerCase();
+let centro='COEX';
 function render(){
-  const rows=D[tab],ps=pessoas(rows),prev=$('who').value;
+  let rows=D[tab];
+  $('coopbox').hidden=tab!=='coop';centro='COEX';
+  if(tab==='coop'){
+    const m=new Map();for(const r of rows)if(!m.has(ck(r.coop)))m.set(ck(r.coop),r.coop.trim());
+    const cs=[...m.entries()].sort((a,b)=>a[1].localeCompare(b[1],'pt')),pc=$('coop').value;
+    $('coop').innerHTML=cs.length?cs.map(([k,n])=>`<option value="${esc(k)}">${esc(n)}</option>`).join(''):'<option value="">Nenhuma ainda</option>';
+    $('coop').value=cs.some(c=>c[0]===pc)?pc:(cs[0]?.[0]||'');
+    rows=rows.filter(r=>ck(r.coop)===$('coop').value);centro=m.get($('coop').value)||'Cooperativa';
+  }
+  const ps=pessoas(rows),prev=$('who').value;
   $('who').innerHTML=`<option value="">Todos (${ps.length})</option>`+ps.map(p=>`<option value="${esc(p.k)}">${esc(p.label)}</option>`).join('');
   $('who').value=ps.some(p=>p.k===prev)?prev:'';
-  for(const t of ['swot','venn']){$('t-'+t).setAttribute('aria-selected',t===tab);$('p-'+t).hidden=t!==tab}
+  for(const t of ['swot','venn','coop'])$('t-'+t).setAttribute('aria-selected',t===tab);
+  $('p-swot').hidden=tab!=='swot';$('p-venn').hidden=tab==='swot';
   const sel=$('who').value,list=sel?rows.filter(r=>pessoa(r)===sel):rows,n=sel?1:ps.length;
   cur={list,n,label:sel?ps.find(p=>p.k===sel).label:`Todos os entrevistados (${ps.length})`};
   tab==='swot'?swot(list,n):venn(list,n);
@@ -214,7 +233,7 @@ function venn(list,n){
   acts=[...m.values()].map(a=>({name:a.name,n:a.n,imp:Math.round(a.imp/a.n*10)/10,prox:Math.round(a.prox/a.n*10)/10,rel:Object.entries(a.rs).sort((x,y)=>y[1]-x[1])[0][0]}));
   $('v-stats').innerHTML=stat([[n,n===1?'entrevista':'entrevistas'],[acts.length,'atores'],[acts.filter(a=>cls(a)==='Parceiro-chave').length,'parceiros-chave'],[acts.filter(a=>a.rel==='r').length,'atrapalham']]);
   const svg=$('svg'),bb=svg.getBoundingClientRect();
-  svg.setAttribute('viewBox',`0 0 ${bb.width} ${bb.height}`);svg.innerHTML=VennDraw.svg(0,0,bb.width,bb.height,acts,P,1,'Sem dados');
+  svg.setAttribute('viewBox',`0 0 ${bb.width} ${bb.height}`);svg.innerHTML=VennDraw.svg(0,0,bb.width,bb.height,acts,P,1,tab==='coop'&&!D.coop.length?'Nenhuma entrevista de cooperativa ainda':'Sem dados',undefined,centro);
   const fb=document.querySelector('.figbox');if(!fb.dataset.c&&fb.scrollWidth>fb.clientWidth){fb.scrollLeft=(fb.scrollWidth-fb.clientWidth)/2;fb.dataset.c=1}
   const rk=acts.slice().sort((x,y)=>y.imp*y.prox-x.imp*x.prox);
   $('tb').innerHTML=rk.map(a=>`<tr><td><b>${esc(a.name)}</b>${n>1?` <small style="color:var(--mute)">(${a.n})</small>`:''}</td><td class="num2">${f1(a.imp)}</td><td class="num2">${f1(a.prox)}</td><td class="num2">${f1(Math.round(a.imp*a.prox*10)/10)}</td><td>${REL[a.rel]}</td><td>${cls(a)}</td></tr>`).join('')||'<tr><td colspan="6" class="note">Sem dados.</td></tr>';
@@ -224,21 +243,25 @@ function venn(list,n){
 
 $('t-swot').addEventListener('click',()=>{tab='swot';render()});
 $('t-venn').addEventListener('click',()=>{tab='venn';render()});
+$('t-coop').addEventListener('click',()=>{tab='coop';render()});
+$('coop').addEventListener('change',()=>{$('who').value='';render()});
 $('who').addEventListener('change',render);
-new ResizeObserver(()=>{if(D&&tab==='venn')render()}).observe($('svg'));
-document.fonts?.ready.then(()=>{if(D&&tab==='venn')render()});
+new ResizeObserver(()=>{if(D&&tab!=='swot')render()}).observe($('svg'));
+document.fonts?.ready.then(()=>{if(D&&tab!=='swot')render()});
 
 const HEX={ring:'#9aa69e',bg:'#ffffff',ink:'#14211a',mute:'#56645b',coex:'#2e6b3b',a:'#2e6b3b',n:'#7d8580',r:'#b4441f',fa:'#d5e3d8',fn:'#e3e6e4',fr:'#f2dace',F:'#2e6b3b',W:'#b4441f',O:'#1d6684',T:'#8a5a12'};
 const ARIAL='Arial, Helvetica, sans-serif';
+const arq=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'').toLowerCase()||'cooperativa';
 function baixar(nome,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;document.body.append(a);a.click();a.remove()}
 $('png').addEventListener('click',()=>{
   const W=1920,H=1080;let s=`<rect width="${W}" height="${H}" fill="#ffffff"/>`;
-  const titulo=t=>`<text x="48" y="84" font-size="52" font-weight="700" fill="${HEX.ink}">${t}</text><text x="48" y="126" font-size="28" fill="${HEX.mute}">${esc(cur.label)}</text>`;
-  if(tab==='venn'){
-    s+=titulo('Diagrama de Venn · COEX Carajás')+VennDraw.svg(24,140,1000,880,acts,HEX,1.75,'Sem dados',ARIAL);
+  // Título que sempre cabe na largura do slide (nomes de cooperativa podem ser longos).
+  const titulo=(t,sub=cur.label)=>`<text x="48" y="84" font-size="${Math.min(52,1824/(t.length*.56))}" font-weight="700" fill="${HEX.ink}">${esc(t)}</text><text x="48" y="126" font-size="28" fill="${HEX.mute}">${esc(sub)}</text>`;
+  if(tab!=='swot'){
+    s+=(tab==='coop'?titulo(centro,'Diagrama de Venn · COOPERATIVAS · '+cur.label):titulo('Diagrama de Venn · COEX Carajás'))+VennDraw.svg(24,140,1000,880,acts,HEX,1.75,'Sem dados',ARIAL,centro);
     const rk=acts.slice().sort((x,y)=>y.imp*y.prox-x.imp*x.prox);
     s+=`<text x="1080" y="196" font-size="30" font-weight="700" fill="${HEX.ink}">Ranking (importância × proximidade)</text>`+VennDraw.legendSVG(1080,220,792,780,rk,HEX,ARIAL);
-    s+=[['a','Ajuda'],['n','Neutra'],['r','Atrapalha']].map(([r,t],i)=>`<circle cx="${60+i*170}" cy="1040" r="11" fill="${HEX[r]}"/><text x="${80+i*170}" y="1049" font-size="26" fill="${HEX.ink}">${t}</text>`).join('')+`<text x="${W-48}" y="1049" text-anchor="end" font-size="24" fill="${HEX.mute}">Tamanho = importância · sobreposto à COEX = prox. 5 · encostado = 4 · anéis = 3, 2 e 1</text>`;
+    s+=[['a','Ajuda'],['n','Neutra'],['r','Atrapalha']].map(([r,t],i)=>`<circle cx="${60+i*170}" cy="1040" r="11" fill="${HEX[r]}"/><text x="${80+i*170}" y="1049" font-size="26" fill="${HEX.ink}">${t}</text>`).join('')+`<text x="${W-48}" y="1049" text-anchor="end" font-size="24" fill="${HEX.mute}">Tamanho = importância · sobreposto ao centro = prox. 5 · encostado = 4 · anéis = 3, 2 e 1</text>`;
   }else{
     const bw=(W-48*3)/2,bh=(H-170-48-24)/2,cut=t=>t.length>52?t.slice(0,51)+'…':t;
     s+=titulo('Análise SWOT · COEX Carajás')+`<text x="${W-48}" y="126" text-anchor="end" font-size="26" fill="${HEX.mute}">Em negrito: decisivo para a COEX</text>`;
@@ -252,15 +275,17 @@ $('png').addEventListener('click',()=>{
     });
   }
   const img=new Image();
-  img.onload=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(img,0,0);c.toBlob(b=>b&&baixar(`${tab}-coex.png`,b),'image/png')};
+  img.onload=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(img,0,0);c.toBlob(b=>b&&baixar(tab==='coop'?`venn-${arq(centro)}.png`:`${tab}-coex.png`,b),'image/png')};
   img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${ARIAL}">${s}</svg>`);
 });
 $('dl').addEventListener('click',()=>{
-  const q=v=>`"${String(v??'').replace(/"/g,'""')}"`,sel=$('who').value,rows=D[tab].filter(r=>!sel||pessoa(r)===sel);
+  const q=v=>`"${String(v??'').replace(/"/g,'""')}"`,sel=$('who').value,rows=D[tab].filter(r=>(tab!=='coop'||ck(r.coop)===$('coop').value)&&(!sel||pessoa(r)===sel));
   const out=tab==='swot'
     ?[['Entrevistado','Função','Data','Tema','Quadrante','Resposta','Decisivo'],...rows.map(r=>[r.nome,r.funcao,r.data,r.tema,Q1[r.q],r.texto,r.dec?'Sim':'Não'])]
-    :[['Entrevistado','Função','Data','Ator','Importância','Proximidade','Relação','Índice','Leitura','Observação'],...rows.map(r=>[r.nome,r.funcao,r.data,r.ator,r.imp,r.prox,REL[r.rel],r.imp*r.prox,cls(r),r.obs])];
-  baixar(`adm-${tab}-coex.csv`,new Blob(['\ufeff'+out.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv'}));
+    :tab==='venn'
+    ?[['Entrevistado','Função','Data','Ator','Importância','Proximidade','Relação','Índice','Leitura','Observação'],...rows.map(r=>[r.nome,r.funcao,r.data,r.ator,r.imp,r.prox,REL[r.rel],r.imp*r.prox,cls(r),r.obs])]
+    :[['Cooperativa','Entrevistado','Função','Data','Ator','Importância','Proximidade','Relação','Índice','Leitura','Observação'],...rows.map(r=>[r.coop,r.nome,r.funcao,r.data,r.ator,r.imp,r.prox,REL[r.rel],r.imp*r.prox,cls(r),r.obs])];
+  baixar(tab==='coop'?`adm-venn-${arq(centro)}.csv`:`adm-${tab}-coex.csv`,new Blob(['\ufeff'+out.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv'}));
 });
 
 const salvo=sessionStorage.getItem('admPw');

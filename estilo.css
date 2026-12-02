@@ -1,0 +1,18 @@
+/* Estilo da página inicial e das pastas (COEX, COOPERATIVAS). */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1711);--ink:light-dark(#14211a,#e8efe9);--mute:light-dark(#56645b,#a3b2a8);--line:light-dark(#d5ddd7,#2c3c31);--panel:light-dark(#f2f6f2,#152219);--band:light-dark(#1f4d2b,#143820);--leaf:light-dark(#2e6b3b,#5fb071);--ochre:light-dark(#8a5a12,#d9a443)}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif}
+h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,6vw,46px)}
+header{background:var(--band);color:#fff;padding:22px max(5vw,16px) 20px}
+header p{margin:6px 0 0;color:#d6e6d9;max-width:60ch}
+.crumb{margin:0 0 6px;font-size:14px;color:#d6e6d9}.crumb a{color:#d6e6d9}
+main{display:grid;gap:14px;padding:20px max(5vw,16px);max-width:900px;margin:0 auto}
+.lbl{font:600 14px Barlow,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;margin:10px 0 -4px}
+a.card{display:flex;gap:16px;align-items:center;border:1px solid var(--line);border-left:6px solid var(--c,var(--leaf));border-radius:12px;padding:16px;color:inherit;text-decoration:none}
+a.card:hover,a.card:focus-visible{border-color:var(--c,var(--leaf));outline:none;background:var(--panel)}
+a.card h2{font-size:28px;color:var(--c,var(--leaf));margin-bottom:4px}
+a.card p{margin:0;color:var(--mute)}
+a.card svg{flex:none;width:44px;height:44px;color:var(--c,var(--leaf))}
+.note{font-size:14px;color:var(--mute);margin:8px 0 0}

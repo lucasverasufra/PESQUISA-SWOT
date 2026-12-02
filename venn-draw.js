@@ -1,4 +1,4 @@
-// Desenho do diagrama de Venn da COEX, usado pela área ADM.
+// Desenho do diagrama de Venn (COEX ou outra cooperativa no centro), usado pela área ADM.
 // Cada ator é um círculo com o nome dentro; o texto quebra em linhas e
 // diminui até caber. Os atores não se sobrepõem entre si, só à COEX.
 window.VennDraw = (() => {
@@ -40,11 +40,12 @@ window.VennDraw = (() => {
 
   // x0,y0,w,h: área do desenho. P: cores. k: escala (1 na tela).
   // fam: fonte usada para medir o texto (no PNG, Arial).
-  // Padrão do diagrama de Venn (DRP): a COEX é o círculo grande do centro;
+  // center: nome escrito no círculo central (COEX ou a cooperativa).
+  // Padrão do diagrama de Venn (DRP): a COEX (ou a cooperativa) é o círculo grande do centro;
   // tamanho do ator = importância; distância = proximidade.
   //   prox. 5 → sobreposto à COEX · prox. 4 → encostado · prox. 3 a 1 → cada vez mais longe.
   // Anéis tracejados em volta da COEX marcam as proximidades 3, 2 e 1: a borda do ator encosta no anel da sua nota.
-  function svg(x0, y0, w, h, list, P, k, emptyMsg, fam = FONT) {
+  function svg(x0, y0, w, h, list, P, k, emptyMsg, fam = FONT, center = 'COEX') {
     const cx = x0 + w / 2, cy = y0 + h / 2, R = Math.min(w, h) / 2 - 4 * k, n = list.length;
     const r0 = R * .27, rA = R * (n > 10 ? .145 : n > 7 ? .165 : .18), rB = rA * .6, gap = 3 * k;
     const RA = i => rB + (i - 1) / 4 * (rA - rB);
@@ -73,7 +74,8 @@ window.VennDraw = (() => {
     for (const q of pos) { q.x = cx + Math.cos(q.t) * q.d; q.y = cy + Math.sin(q.t) * q.d; }
     const rings = [3, 2, 1].map(p => ({ p, rr: r0 + G(p, 0) }));
     let s = rings.map(g => `<circle cx="${cx}" cy="${cy}" r="${g.rr}" fill="none" style="stroke:${P.ring}" stroke-width="${1.2 * k}" stroke-dasharray="${5 * k} ${4 * k}"/>`).join('');
-    s += `<circle cx="${cx}" cy="${cy}" r="${r0}" style="fill:${P.coex}"/><text x="${cx}" y="${cy + Math.min(26 * k, r0 * .38) * .36}" text-anchor="middle" font-size="${Math.min(26 * k, r0 * .38)}" font-weight="700" style="fill:#fff">COEX</text>`;
+    const C = fit(center, r0, Math.min(26 * k, r0 * .38), 8 * k, fam), clh = C.fs * 1.1, ctop = cy - (C.lines.length - 1) * clh / 2 + C.fs * .35;
+    s += `<circle cx="${cx}" cy="${cy}" r="${r0}" style="fill:${P.coex}"/><text text-anchor="middle" font-size="${C.fs}" font-weight="700" style="fill:#fff">${C.lines.map((l, j) => `<tspan x="${cx}" y="${ctop + j * clh}">${esc(l)}</tspan>`).join('')}</text>`;
     for (const q of [...pos].sort((x, y) => y.r - x.r))
       s += `<circle cx="${q.x}" cy="${q.y}" r="${q.r}" style="fill:${P['f' + q.a.rel]};stroke:${P[q.a.rel]}" stroke-width="${2 * k}"/>`;
     for (const q of pos) {
