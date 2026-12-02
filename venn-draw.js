@@ -43,6 +43,7 @@ window.VennDraw = (() => {
   // Padrão do diagrama de Venn (DRP): a COEX é o círculo grande do centro;
   // tamanho do ator = importância; distância = proximidade.
   //   prox. 5 → sobreposto à COEX · prox. 4 → encostado · prox. 3 a 1 → cada vez mais longe.
+  // Anéis tracejados em volta da COEX marcam as proximidades 3, 2 e 1: a borda do ator encosta no anel da sua nota.
   function svg(x0, y0, w, h, list, P, k, emptyMsg, fam = FONT) {
     const cx = x0 + w / 2, cy = y0 + h / 2, R = Math.min(w, h) / 2 - 4 * k, n = list.length;
     const r0 = R * .27, rA = R * (n > 10 ? .145 : n > 7 ? .165 : .18), rB = rA * .6, gap = 3 * k;
@@ -70,12 +71,28 @@ window.VennDraw = (() => {
       if (worst < .5) break;
     }
     for (const q of pos) { q.x = cx + Math.cos(q.t) * q.d; q.y = cy + Math.sin(q.t) * q.d; }
-    let s = `<circle cx="${cx}" cy="${cy}" r="${r0}" style="fill:${P.coex}"/><text x="${cx}" y="${cy + Math.min(26 * k, r0 * .38) * .36}" text-anchor="middle" font-size="${Math.min(26 * k, r0 * .38)}" font-weight="700" style="fill:#fff">COEX</text>`;
+    const rings = [3, 2, 1].map(p => ({ p, rr: r0 + G(p, 0) }));
+    let s = rings.map(g => `<circle cx="${cx}" cy="${cy}" r="${g.rr}" fill="none" style="stroke:${P.ring}" stroke-width="${1.2 * k}" stroke-dasharray="${5 * k} ${4 * k}"/>`).join('');
+    s += `<circle cx="${cx}" cy="${cy}" r="${r0}" style="fill:${P.coex}"/><text x="${cx}" y="${cy + Math.min(26 * k, r0 * .38) * .36}" text-anchor="middle" font-size="${Math.min(26 * k, r0 * .38)}" font-weight="700" style="fill:#fff">COEX</text>`;
     for (const q of [...pos].sort((x, y) => y.r - x.r))
       s += `<circle cx="${q.x}" cy="${q.y}" r="${q.r}" style="fill:${P['f' + q.a.rel]};stroke:${P[q.a.rel]}" stroke-width="${2 * k}"/>`;
     for (const q of pos) {
       const { lines, fs } = fit(q.a.name, q.r, 15 * k, 6 * k, fam), lh = fs * 1.1, top = q.y - (lines.length - 1) * lh / 2 + fs * .35;
       s += `<text text-anchor="middle" font-size="${fs}" font-weight="600" style="fill:${P.ink}">${lines.map((l, j) => `<tspan x="${q.x}" y="${top + j * lh}">${esc(l)}</tspan>`).join('')}</text>`;
+    }
+    // Nome de cada anel no ponto livre mais perto do alto (ou, se não houver, no mais afastado dos atores).
+    const fsL = 11.5 * k, wL = fsL * 2.1;
+    for (const g of rings) {
+      const folga = t => { const x = cx + Math.cos(t) * g.rr, y = cy + Math.sin(t) * g.rr; return Math.min(Infinity, ...pos.map(q => Math.hypot(Math.max(Math.abs(x - q.x) - wL, 0), Math.max(Math.abs(y - q.y) - fsL * .7, 0)) - q.r)); };
+      let ang = null, melhor = -Infinity, tMelhor = -Math.PI / 2;
+      for (let i = 0; i <= 144; i++) {
+        const t = -Math.PI / 2 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 72, f = folga(t);
+        if (f >= 3 * k) { ang = t; break; }
+        if (f > melhor) { melhor = f; tMelhor = t; }
+      }
+      ang ??= tMelhor;
+      const lx = cx + Math.cos(ang) * g.rr, ly = cy + Math.sin(ang) * g.rr + fsL * .35;
+      s += `<text x="${lx}" y="${ly}" text-anchor="middle" font-size="${fsL}" font-weight="600" stroke-width="${4 * k}" stroke-linejoin="round" paint-order="stroke" style="fill:${P.mute};stroke:${P.bg}">prox. ${g.p}</text>`;
     }
     if (!n) s += `<text x="${cx}" y="${cy + r0 + 28 * k}" text-anchor="middle" font-size="${14 * k}" style="fill:${P.mute}">${esc(emptyMsg || '')}</text>`;
     return s;

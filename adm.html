@@ -107,7 +107,7 @@ td.num2,th.num2{text-align:right;white-space:nowrap;font-variant-numeric:tabular
       <div>
         <div class="figbox"><div class="fig"><svg id="svg" role="img" aria-label="Diagrama de Venn (média)"></svg></div></div>
         <p class="swipe">Arraste o diagrama para o lado para ver tudo.</p>
-        <p class="key"><span><i class="dot" style="background:var(--leaf)"></i>Ajuda</span><span><i class="dot" style="background:var(--neu)"></i>Neutra</span><span><i class="dot" style="background:var(--earth)"></i>Atrapalha</span><span>Círculo maior = mais importante · sobreposto à COEX = muito próximo · encostado = próximo · mais longe = menos contato</span></p>
+        <p class="key"><span><i class="dot" style="background:var(--leaf)"></i>Ajuda</span><span><i class="dot" style="background:var(--neu)"></i>Neutra</span><span><i class="dot" style="background:var(--earth)"></i>Atrapalha</span><span>Círculo maior = mais importante · sobreposto à COEX = proximidade 5 · encostado na COEX = 4 · encostado no anel tracejado = 3, 2 ou 1</span></p>
       </div>
       <div class="two">
         <div>
@@ -131,7 +131,7 @@ const $=id=>document.getElementById(id);
 const {esc,f1}=VennDraw;
 const Q={F:'Forças',W:'Fraquezas',O:'Oportunidades',T:'Ameaças'},Q1={F:'Força',W:'Fraqueza',O:'Oportunidade',T:'Ameaça'},QK=['F','W','O','T'];
 const REL={a:'Ajuda',n:'Neutra',r:'Atrapalha'};
-const P={ink:'var(--ink)',mute:'var(--mute)',coex:'var(--leaf)',a:'var(--leaf)',n:'var(--neu)',r:'var(--earth)',fa:'var(--fa)',fn:'var(--fn)',fr:'var(--fr)'};
+const P={ring:'var(--mute)',bg:'var(--panel)',ink:'var(--ink)',mute:'var(--mute)',coex:'var(--leaf)',a:'var(--leaf)',n:'var(--neu)',r:'var(--earth)',fa:'var(--fa)',fn:'var(--fn)',fr:'var(--fr)'};
 const cls=a=>a.imp>=4&&a.prox>=4?'Parceiro-chave':a.imp>=4?'Importante, mas distante':a.prox>=4?'Presente, pouco decisivo':'Periférico';
 const pessoa=r=>r.nome.trim()+'|'+r.data;
 let D=null,tab='swot',cur=null,acts=[],items=[];
@@ -228,7 +228,7 @@ $('who').addEventListener('change',render);
 new ResizeObserver(()=>{if(D&&tab==='venn')render()}).observe($('svg'));
 document.fonts?.ready.then(()=>{if(D&&tab==='venn')render()});
 
-const HEX={ink:'#14211a',mute:'#56645b',coex:'#2e6b3b',a:'#2e6b3b',n:'#7d8580',r:'#b4441f',fa:'#d5e3d8',fn:'#e3e6e4',fr:'#f2dace',F:'#2e6b3b',W:'#b4441f',O:'#1d6684',T:'#8a5a12'};
+const HEX={ring:'#9aa69e',bg:'#ffffff',ink:'#14211a',mute:'#56645b',coex:'#2e6b3b',a:'#2e6b3b',n:'#7d8580',r:'#b4441f',fa:'#d5e3d8',fn:'#e3e6e4',fr:'#f2dace',F:'#2e6b3b',W:'#b4441f',O:'#1d6684',T:'#8a5a12'};
 const ARIAL='Arial, Helvetica, sans-serif';
 function baixar(nome,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;document.body.append(a);a.click();a.remove()}
 $('png').addEventListener('click',()=>{
@@ -238,7 +238,7 @@ $('png').addEventListener('click',()=>{
     s+=titulo('Diagrama de Venn · COEX Carajás')+VennDraw.svg(24,140,1000,880,acts,HEX,1.75,'Sem dados',ARIAL);
     const rk=acts.slice().sort((x,y)=>y.imp*y.prox-x.imp*x.prox);
     s+=`<text x="1080" y="196" font-size="30" font-weight="700" fill="${HEX.ink}">Ranking (importância × proximidade)</text>`+VennDraw.legendSVG(1080,220,792,780,rk,HEX,ARIAL);
-    s+=[['a','Ajuda'],['n','Neutra'],['r','Atrapalha']].map(([r,t],i)=>`<circle cx="${60+i*170}" cy="1040" r="11" fill="${HEX[r]}"/><text x="${80+i*170}" y="1049" font-size="26" fill="${HEX.ink}">${t}</text>`).join('')+`<text x="${W-48}" y="1049" text-anchor="end" font-size="24" fill="${HEX.mute}">Tamanho = importância · sobreposto à COEX = muito próximo · mais longe = menos contato</text>`;
+    s+=[['a','Ajuda'],['n','Neutra'],['r','Atrapalha']].map(([r,t],i)=>`<circle cx="${60+i*170}" cy="1040" r="11" fill="${HEX[r]}"/><text x="${80+i*170}" y="1049" font-size="26" fill="${HEX.ink}">${t}</text>`).join('')+`<text x="${W-48}" y="1049" text-anchor="end" font-size="24" fill="${HEX.mute}">Tamanho = importância · sobreposto à COEX = prox. 5 · encostado = 4 · anéis = 3, 2 e 1</text>`;
   }else{
     const bw=(W-48*3)/2,bh=(H-170-48-24)/2,cut=t=>t.length>52?t.slice(0,51)+'…':t;
     s+=titulo('Análise SWOT · COEX Carajás')+`<text x="${W-48}" y="126" text-anchor="end" font-size="26" fill="${HEX.mute}">Em negrito: decisivo para a COEX</text>`;
