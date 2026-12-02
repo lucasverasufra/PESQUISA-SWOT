@@ -96,7 +96,7 @@ const IMP=['Quase não faz diferença','Ajuda pouco','Importante','Muito importa
 const PROX=['Quase nunca há contato','Contato raro','De vez em quando','Contato frequente','Lado a lado, toda semana'];
 const REL={a:'Ajuda',n:'Neutra',r:'Atrapalha'};
 // Atores fixos: os avaliados na primeira entrevista (dados/venn-coex.csv). Cada entrevista pode incluir até 3 a mais.
-const FIXED=['ICMBio','Vale','Compradores de jaborandi','Prefeitura de Parauapebas','Universidades (UFRA)','SEBRAE / OCB','Famílias dos cooperados','Cuia assingular','Ci Brasil'];
+const FIXED=['ICMBio','Vale','Compradores de jaborandi','Prefeitura de Parauapebas','Universidades (UFRA)','SEBRAE','Famílias dos cooperados','OCB','Cuia assingular','Ci Brasil'];
 const MAX_EXTRA=3;
 const $=id=>document.getElementById(id);
 const uid=()=>Math.random().toString(36).slice(2,9);
@@ -112,7 +112,7 @@ try{const st=JSON.parse(localStorage.getItem('vennCoex')||'{}');S=st.cur;saved=s
 // Ajusta uma entrevista em andamento ao conjunto fixo, mantendo as notas já dadas.
 if(!S||S.example)S=blank();
 else{
-  const old=S.actors||[],key=n=>String(n||'').trim().toLowerCase(),fx=new Set(FIXED.map(key));
+  const old=S.actors||[],key=n=>{const k=String(n||'').trim().toLowerCase();return k==='sebrae / ocb'?'sebrae':k},fx=new Set(FIXED.map(key));
   S.actors=FIXED.map(n=>{const o=old.find(a=>key(a.name)===key(n));return o?{...o,name:n,fixo:true}:actor(n,true)})
     .concat(old.filter(a=>a.name?.trim()&&!fx.has(key(a.name))).slice(0,MAX_EXTRA).map(a=>({...a,fixo:false})));
 }
