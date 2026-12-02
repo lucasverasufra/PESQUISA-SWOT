@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ADM · Pesquisa COEX</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1711);--ink:light-dark(#14211a,#e8efe9);--mute:light-dark(#56645b,#a3b2a8);--line:light-dark(#d5ddd7,#2c3c31);--panel:light-dark(#f2f6f2,#152219);--band:light-dark(#1f4d2b,#143820);--leaf:light-dark(#2e6b3b,#5fb071);--earth:light-dark(#b4441f,#e0734c);--neu:light-dark(#7d8580,#9aa39d);--F:var(--leaf);--W:var(--earth);--O:light-dark(#1d6684,#5aaed0);--T:light-dark(#8a5a12,#d9a443)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;letter-spacing:-.01em;margin:0}
+h1{font-size:clamp(32px,6vw,46px)}
+h2{font-size:28px;margin-bottom:10px}
+header{background:var(--band);color:#fff;padding:22px max(5vw,16px) 20px;display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
+header p{margin:6px 0 0;color:#d6e6d9}
+header a{color:#d6e6d9}
+input,select{font:16px Barlow,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+button{font:600 16px Barlow,system-ui,sans-serif;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 14px;cursor:pointer}
+button.main{background:var(--leaf);border-color:var(--leaf);color:#fff}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--earth);outline-offset:2px}
+.wrap{padding:20px max(5vw,16px);max-width:1240px;margin:0 auto;display:grid;gap:18px}
+.lock{max-width:380px;margin:40px auto;display:grid;gap:10px}
+.lock .row{display:flex;gap:8px}.lock input{flex:1;font-size:22px;letter-spacing:.2em}
+.err{color:var(--earth);font-weight:600;min-height:1.5em;margin:0}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:10px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.bar label{display:flex;gap:8px;align-items:center;font-size:15px;color:var(--mute)}
+.bar .sp{margin-left:auto}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.stats div{background:var(--panel);border-radius:10px;padding:10px 12px}
+.stats b{display:block;font:700 30px "Barlow Condensed",sans-serif}
+.stats span{font-size:14px;color:var(--mute)}
+.mx{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
+.qd{border-radius:12px;padding:12px;background:color-mix(in srgb,var(--c) 10%,var(--bg));border-top:6px solid var(--c)}
+.qd h3{font-size:26px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;color:var(--c)}
+.qd h3 small{font:500 14px Barlow,sans-serif;color:var(--mute)}
+.qd ol{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+.qd li{font-size:15px;line-height:1.3;padding-left:14px;position:relative}
+.qd li::before{content:"";position:absolute;left:0;top:.45em;width:7px;height:7px;border-radius:50%;border:1.5px solid var(--c)}
+.qd li.dec{font-weight:600}.qd li.dec::before{background:var(--c)}
+.qd li span{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+.empty{color:var(--mute);font-size:14px;margin:8px 0 0}
+.two{display:grid;gap:18px}
+@media(min-width:900px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+.fig{position:relative;height:clamp(330px,82vw,500px);background:var(--panel);border-radius:12px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:Barlow,system-ui,sans-serif}
+.leg{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:6px 14px}
+.leg li{display:flex;gap:8px;align-items:flex-start;font-size:15px;line-height:1.25}
+.leg small{display:block;color:var(--mute);font-size:13px}
+.num{flex:none;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;color:#fff;font:700 13px Barlow,system-ui,sans-serif;font-style:normal}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mute);margin:8px 0 0}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:14px}
+td.num2,th.num2{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.note{font-size:14px;color:var(--mute);margin:0}
+.obs{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.obs li{background:var(--panel);border-radius:8px;padding:8px 10px;font-size:15px}
+.obs small{color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Área ADM</h1><p>Resultados das entrevistas da COEX, separados por análise.</p></div>
+  <a href="./">← Voltar ao início</a>
+</header>
+
+<main class="wrap">
+  <form class="lock" id="lock">
+    <label for="pw"><h2>Senha</h2></label>
+    <div class="row"><input id="pw" type="password" inputmode="numeric" autocomplete="current-password" required><button class="main">Entrar</button></div>
+    <p class="err" id="err" role="alert"></p>
+  </form>
+
+  <div id="app" hidden>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="t-swot" aria-selected="true" aria-controls="p-swot">Resultado SWOT</button>
+      <button role="tab" id="t-venn" aria-selected="false" aria-controls="p-venn">Resultado Venn</button>
+    </div>
+    <div class="bar" style="margin:14px 0">
+      <label for="who">Entrevistado <select id="who"></select></label>
+      <span class="note" id="gen"></span>
+      <button class="sp" id="dl">Baixar CSV desta análise</button>
+      <button id="out">Sair</button>
+    </div>
+
+    <section id="p-swot" role="tabpanel" aria-labelledby="t-swot" class="wrap" style="padding:0">
+      <div class="stats" id="s-stats"></div>
+      <div class="mx" id="mx"></div>
+      <p class="note">Em negrito, com bolinha cheia: itens marcados como decisivos. Embaixo de cada item, o tema e quantas pessoas citaram.</p>
+    </section>
+
+    <section id="p-venn" role="tabpanel" aria-labelledby="t-venn" class="wrap" style="padding:0" hidden>
+      <div class="stats" id="v-stats"></div>
+      <div class="two">
+        <div>
+          <div class="fig"><svg id="svg" role="img" aria-label="Diagrama de Venn (média)"></svg></div>
+          <ol class="leg" id="leg"></ol>
+          <p class="key"><span><i class="dot" style="background:var(--leaf)"></i>Ajuda</span><span><i class="dot" style="background:var(--neu)"></i>Neutra</span><span><i class="dot" style="background:var(--earth)"></i>Atrapalha</span><span>Círculo maior = mais importante · mais perto = mais presente</span></p>
+        </div>
+        <div>
+          <h2>Ranking dos atores</h2>
+          <table><thead><tr><th>Ator</th><th class="num2">Imp.</th><th class="num2">Prox.</th><th class="num2">Índice</th><th>Relação</th><th>Leitura</th></tr></thead><tbody id="tb"></tbody></table>
+          <h2 style="margin-top:20px">Observações</h2>
+          <ul class="obs" id="obs"></ul>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script src="venn-draw.js"></script>
+<script src="adm-dados.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const {esc,f1}=VennDraw;
+const Q={F:'Forças',W:'Fraquezas',O:'Oportunidades',T:'Ameaças'},Q1={F:'Força',W:'Fraqueza',O:'Oportunidade',T:'Ameaça'},QK=['F','W','O','T'];
+const REL={a:'Ajuda',n:'Neutra',r:'Atrapalha'};
+const P={ring:'var(--line)',ink:'var(--ink)',mute:'var(--mute)',coex:'var(--leaf)',a:'var(--leaf)',n:'var(--neu)',r:'var(--earth)'};
+const cls=a=>a.imp>=4&&a.prox>=4?'Parceiro-chave':a.imp>=4?'Importante, mas distante':a.prox>=4?'Presente, pouco decisivo':'Periférico';
+const pessoa=r=>r.nome.trim()+'|'+r.data;
+let D=null,tab='swot';
+
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function abrir(senha){
+  const E=window.ADM_DADOS;if(!E)throw new Error('sem-dados');
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(senha),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(E.salt),iterations:E.iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(E.iv)},key,b64(E.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+
+$('lock').addEventListener('submit',async e=>{
+  e.preventDefault();$('err').textContent='Abrindo…';
+  try{D=await abrir($('pw').value);sessionStorage.setItem('admPw',$('pw').value);$('err').textContent='';mostrar()}
+  catch(err){$('err').textContent=err.message==='sem-dados'?'Os dados ainda não foram gerados (adm-dados.js).':'Senha incorreta.';$('pw').select()}
+});
+$('out').addEventListener('click',()=>{sessionStorage.removeItem('admPw');D=null;$('app').hidden=true;$('lock').hidden=false;$('pw').value='';$('pw').focus()});
+
+function mostrar(){
+  $('lock').hidden=true;$('app').hidden=false;
+  $('gen').textContent=D.gerado?`Dados atualizados em ${D.gerado.split('-').reverse().join('/')}`:'';
+  render();
+}
+function pessoas(rows){
+  const m=new Map();for(const r of rows){const k=pessoa(r);if(!m.has(k))m.set(k,r)}
+  return [...m.entries()].map(([k,r])=>({k,label:`${r.nome.trim()||'Sem nome'} · ${r.data.split('-').reverse().join('/')}`}));
+}
+function render(){
+  const rows=D[tab],ps=pessoas(rows),cur=$('who').value;
+  $('who').innerHTML=`<option value="">Todos (${ps.length})</option>`+ps.map(p=>`<option value="${esc(p.k)}">${esc(p.label)}</option>`).join('');
+  $('who').value=ps.some(p=>p.k===cur)?cur:'';
+  for(const t of ['swot','venn']){$('t-'+t).setAttribute('aria-selected',t===tab);$('p-'+t).hidden=t!==tab}
+  const sel=$('who').value,list=sel?rows.filter(r=>pessoa(r)===sel):rows,n=sel?1:ps.length;
+  tab==='swot'?swot(list,n):venn(list,n);
+}
+const stat=(arr)=>arr.map(([v,t])=>`<div><b>${v}</b><span>${t}</span></div>`).join('');
+
+function swot(list,n){
+  const m=new Map();
+  for(const r of list){
+    const k=r.q+'|'+r.texto.toLowerCase();let it=m.get(k);
+    if(!it){it={q:r.q,texto:r.texto,temas:new Set(),quem:new Set(),dec:0};m.set(k,it)}
+    it.temas.add(r.tema);it.quem.add(pessoa(r));if(r.dec)it.dec++;
+  }
+  const items=[...m.values()];
+  $('s-stats').innerHTML=stat([[n,n===1?'entrevista':'entrevistas'],[list.length,'respostas'],[list.filter(r=>r.dec).length,'decisivas'],...QK.map(q=>[items.filter(i=>i.q===q).length,Q[q]])]);
+  $('mx').innerHTML=QK.map(q=>{
+    const arr=items.filter(i=>i.q===q).sort((a,b)=>b.dec-a.dec||b.quem.size-a.quem.size),nd=arr.filter(i=>i.dec).length;
+    return `<div class="qd" style="--c:var(--${q})"><h3>${Q[q]}<small>${arr.length} ${arr.length===1?'item':'itens'}${nd?` · ${nd} decisivo${nd>1?'s':''}`:''}</small></h3>${arr.length?`<ol>${arr.map(i=>`<li class="${i.dec?'dec':''}">${esc(i.texto)}<span>${esc([...i.temas].join(', '))} · citado por ${i.quem.size} de ${n}${i.dec?` · decisivo para ${i.dec}`:''}</span></li>`).join('')}</ol>`:'<p class="empty">Nada anotado</p>'}</div>`;
+  }).join('');
+}
+
+function venn(list,n){
+  const m=new Map();
+  for(const r of list){
+    const k=r.ator.trim().toLowerCase();let a=m.get(k);
+    if(!a){a={name:r.ator.trim(),imp:0,prox:0,n:0,rs:{a:0,n:0,r:0}};m.set(k,a)}
+    a.imp+=r.imp;a.prox+=r.prox;a.n++;a.rs[r.rel]++;
+  }
+  const acts=[...m.values()].map(a=>({name:a.name,n:a.n,imp:Math.round(a.imp/a.n*10)/10,prox:Math.round(a.prox/a.n*10)/10,rel:Object.entries(a.rs).sort((x,y)=>y[1]-x[1])[0][0]}));
+  $('v-stats').innerHTML=stat([[n,n===1?'entrevista':'entrevistas'],[acts.length,'atores'],[acts.filter(a=>cls(a)==='Parceiro-chave').length,'parceiros-chave'],[acts.filter(a=>a.rel==='r').length,'atrapalham']]);
+  const svg=$('svg'),bb=svg.getBoundingClientRect();
+  svg.setAttribute('viewBox',`0 0 ${bb.width} ${bb.height}`);svg.innerHTML=VennDraw.svg(0,0,bb.width,bb.height,acts,P,1,'Sem dados');
+  $('leg').innerHTML=VennDraw.legend(acts);
+  const rk=acts.slice().sort((x,y)=>y.imp*y.prox-x.imp*x.prox);
+  $('tb').innerHTML=rk.map(a=>`<tr><td><b>${esc(a.name)}</b>${n>1?` <small style="color:var(--mute)">(${a.n})</small>`:''}</td><td class="num2">${f1(a.imp)}</td><td class="num2">${f1(a.prox)}</td><td class="num2">${f1(Math.round(a.imp*a.prox*10)/10)}</td><td>${REL[a.rel]}</td><td>${cls(a)}</td></tr>`).join('')||'<tr><td colspan="6" class="note">Sem dados.</td></tr>';
+  const ob=list.filter(r=>r.obs.trim());
+  $('obs').innerHTML=ob.length?ob.map(r=>`<li><b>${esc(r.ator.trim())}:</b> ${esc(r.obs.trim())} <small>— ${esc(r.nome.trim())}</small></li>`).join(''):'<li class="note">Nenhuma observação.</li>';
+}
+
+$('t-swot').addEventListener('click',()=>{tab='swot';render()});
+$('t-venn').addEventListener('click',()=>{tab='venn';render()});
+$('who').addEventListener('change',render);
+new ResizeObserver(()=>{if(D&&tab==='venn')render()}).observe($('svg'));
+
+$('dl').addEventListener('click',()=>{
+  const q=v=>`"${String(v??'').replace(/"/g,'""')}"`,sel=$('who').value,rows=D[tab].filter(r=>!sel||pessoa(r)===sel);
+  const out=tab==='swot'
+    ?[['Entrevistado','Função','Data','Tema','Quadrante','Resposta','Decisivo'],...rows.map(r=>[r.nome,r.funcao,r.data,r.tema,Q1[r.q],r.texto,r.dec?'Sim':'Não'])]
+    :[['Entrevistado','Função','Data','Ator','Importância','Proximidade','Relação','Índice','Leitura','Observação'],...rows.map(r=>[r.nome,r.funcao,r.data,r.ator,r.imp,r.prox,REL[r.rel],r.imp*r.prox,cls(r),r.obs])];
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+out.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv'}));
+  a.download=`adm-${tab}-coex.csv`;document.body.append(a);a.click();a.remove();
+});
+
+const salvo=sessionStorage.getItem('admPw');
+if(salvo){$('pw').value=salvo;$('lock').requestSubmit()}else $('pw').focus();
+}
+</script>
+</body>
+</html>

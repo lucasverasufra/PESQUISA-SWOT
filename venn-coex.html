@@ -43,6 +43,10 @@ svg text{font-family:Barlow,system-ui,sans-serif;paint-order:stroke;stroke:var(-
 .key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mute);margin:0}
 .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
 .note{font-size:14px;color:var(--mute);margin:0}
+.leg{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:6px 14px}
+.leg li{display:flex;gap:8px;align-items:flex-start;font-size:15px;line-height:1.25}
+.leg small{display:block;color:var(--mute);font-size:13px}
+.num{flex:none;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;color:#fff;font:700 13px Barlow,system-ui,sans-serif;font-style:normal}
 .flag{background:light-dark(#fff3d6,#3a2f12);color:var(--ink);border-radius:8px;padding:10px 12px;font-size:15px;margin:0 0 12px}
 .card{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;display:grid;gap:10px}
 .card.done{border-color:var(--leaf)}
@@ -100,7 +104,8 @@ td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-n
       <button id="v-media" aria-pressed="false">Média do grupo</button>
     </div>
     <div class="fig"><svg id="svg" role="img" aria-label="Diagrama de Venn dos atores da COEX"></svg></div>
-    <p class="key"><span><i class="dot" style="background:var(--leaf)"></i>Ajuda</span><span><i class="dot" style="background:var(--neu)"></i>Neutra</span><span><i class="dot" style="background:var(--earth)"></i>Atrapalha</span><span>Círculo maior = mais importante · mais perto da COEX = mais presente</span></p>
+    <ol class="leg" id="leg" aria-label="Atores numerados no diagrama"></ol>
+    <p class="key"><span><i class="dot" style="background:var(--leaf)"></i>Ajuda</span><span><i class="dot" style="background:var(--neu)"></i>Neutra</span><span><i class="dot" style="background:var(--earth)"></i>Atrapalha</span><span>Círculo maior = mais importante · mais perto da COEX = mais presente · o número indica o ator na lista</span></p>
     <p class="note" id="pend"></p>
   </section>
 
@@ -139,6 +144,7 @@ td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-n
 <div class="bar"><span id="count"></span><a href="#diagrama" style="color:var(--leaf);font-weight:600;margin-right:6px">Ver diagrama</a><button class="main" id="save">Salvar entrevista</button></div>
 <div class="toast" id="toast" role="status"></div>
 
+<script src="venn-draw.js"></script>
 <script>
 {
 const IMP=['Quase não faz diferença','Ajuda pouco','Importante','Muito importante','Sem ele a COEX para'];
@@ -191,36 +197,8 @@ function swot(list){
 const CSSP={ring:'var(--line)',ink:'var(--ink)',mute:'var(--mute)',coex:'var(--leaf)',a:'var(--leaf)',n:'var(--neu)',r:'var(--earth)'};
 const HEXP={ring:'#cfd8d1',ink:'#14211a',mute:'#56645b',coex:'#2e6b3b',a:'#2e6b3b',n:'#7d8580',r:'#b4441f'};
 
-function drawSVG(W,y0,y1,list,P,k){
-  const cx=W/2,cy=(y0+y1)/2,R=Math.min(W,y1-y0)/2-6,n=Math.max(list.length,1);
-  const rA=R*(n>8?.13:n>5?.15:.17),rB=rA*.4,r0=R*.17,pad=(W<420?28:36)*k;
-  const dN=r0+rB*.5,dF=R-rA*.5-pad;
-  const D=p=>dN+(5-p)/4*(dF-dN),RA=i=>rB+(i-1)/4*(rA-rB);
-  let s='';
-  for(const p of [5,3,1])s+=`<circle cx="${cx}" cy="${cy}" r="${D(p)}" fill="none" style="stroke:${P.ring}" stroke-width="${k}" stroke-dasharray="${4*k} ${4*k}"/>`;
-  s+=`<text x="${cx}" y="${cy-D(1)-5*k}" text-anchor="middle" font-size="${11.5*k}" style="fill:${P.mute}">proximidade 1</text><text x="${cx}" y="${cy-D(3)-5*k}" text-anchor="middle" font-size="${11.5*k}" style="fill:${P.mute}">3</text>`;
-  s+=`<circle cx="${cx}" cy="${cy}" r="${r0}" style="fill:${P.coex}"/><text x="${cx}" y="${cy+6*k}" text-anchor="middle" font-size="${18*k}" font-weight="700" style="fill:#fff;stroke:none">COEX</text>`;
-  const pos=list.map((a,i)=>{const t=(-90+180/n+i*360/n)*Math.PI/180;return{a,t,d:D(a.prox),r:RA(a.imp)}});
-  for(const q of [...pos].sort((x,y)=>y.r-x.r)){
-    const x=cx+Math.cos(q.t)*q.d,y=cy+Math.sin(q.t)*q.d;
-    s+=`<circle cx="${x}" cy="${y}" r="${q.r}" style="fill:${P[q.a.rel]};stroke:${P[q.a.rel]}" fill-opacity=".22" stroke-width="${2*k}"/>`;
-  }
-  const max=W<420?15:24;
-  for(const q of pos){
-    const c=Math.cos(q.t),sn=Math.sin(q.t),L=q.d+q.r+8*k;
-    let lx=cx+c*L,ly=cy+sn*L,anc=c>.35?'start':c<-.35?'end':'middle';
-    const nm=q.a.name.length>max?q.a.name.slice(0,max-1)+'…':q.a.name,est=nm.length*7*k;
-    if(anc==='start'&&lx+est>W-4){lx=W-4;anc='end'}
-    if(anc==='end'&&lx-est<4){lx=4;anc='start'}
-    if(anc==='middle'){lx=Math.min(Math.max(lx,est/2+4),W-est/2-4)}
-    const a1=sn<-.35?ly-15*k:sn>.35?ly+12*k:ly-2*k;
-    s+=`<text x="${lx}" y="${a1}" text-anchor="${anc}" font-size="${13*k}" font-weight="600" style="fill:${P.ink}">${esc(nm)}</text><text x="${lx}" y="${a1+14*k}" text-anchor="${anc}" font-size="${11.5*k}" style="fill:${P.mute}">imp. ${f1(q.a.imp)} · prox. ${f1(q.a.prox)}</text>`;
-  }
-  if(!list.length)s+=`<text x="${cx}" y="${cy+r0+28*k}" text-anchor="middle" font-size="${14*k}" style="fill:${P.mute}">${view==='media'?'Nenhuma entrevista salva ainda':'Dê notas aos atores para desenhar'}</text>`;
-  return s;
-}
 const svg=$('svg');
-const draw=()=>{const bb=svg.getBoundingClientRect(),W=bb.width,H=bb.height;if(!W)return;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=drawSVG(W,0,H,data(),CSSP,1)};
+const draw=()=>{const list=data();$('leg').innerHTML=VennDraw.legend(list);const bb=svg.getBoundingClientRect(),W=bb.width,H=bb.height;if(!W)return;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=VennDraw.svg(0,0,W,H,list,CSSP,1,view==='media'?'Nenhuma entrevista salva ainda':'Dê notas aos atores para desenhar')};
 const ro=new ResizeObserver(draw);ro.observe(svg);
 
 function card(a){
@@ -307,11 +285,11 @@ async function saveFile(filename,blob){
 }
 const who=()=>view==='media'?`Média de ${saved.length} entrevista${saved.length===1?'':'s'}`:[S.meta.nome||'Entrevista',S.meta.funcao,S.meta.data].filter(Boolean).join(' · ');
 $('png').addEventListener('click',()=>{
-  const W=1080,k=1.9,list=data();
-  const leg=[['a','Ajuda'],['n','Neutra'],['r','Atrapalha']].map(([r,t],i)=>`<circle cx="${60+i*170}" cy="1032" r="11" fill="${HEXP[r]}"/><text x="${80+i*170}" y="1041" font-size="26" fill="${HEXP.ink}">${t}</text>`).join('');
-  const str=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${W}" viewBox="0 0 ${W} ${W}" font-family="Arial,Helvetica,sans-serif"><rect width="${W}" height="${W}" fill="#ffffff"/><text x="48" y="78" font-size="46" font-weight="700" fill="${HEXP.ink}">Diagrama de Venn · COEX Carajás</text><text x="48" y="118" font-size="26" fill="${HEXP.mute}">${esc(who())}</text>${drawSVG(W,140,990,list,HEXP,k)}${leg}<text x="${W-48}" y="1041" text-anchor="end" font-size="24" fill="${HEXP.mute}">Tamanho = importância · distância = proximidade</text></svg>`;
+  const W=1920,H=1080,k=1.8,list=data();
+  const leg=[['a','Ajuda'],['n','Neutra'],['r','Atrapalha']].map(([r,t],i)=>`<circle cx="${60+i*170}" cy="1040" r="11" fill="${HEXP[r]}"/><text x="${80+i*170}" y="1049" font-size="26" fill="${HEXP.ink}">${t}</text>`).join('');
+  const str=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Arial,Helvetica,sans-serif"><rect width="${W}" height="${H}" fill="#ffffff"/><text x="48" y="84" font-size="52" font-weight="700" fill="${HEXP.ink}">Diagrama de Venn · COEX Carajás</text><text x="48" y="126" font-size="28" fill="${HEXP.mute}">${esc(who())}</text>${VennDraw.svg(24,140,1000,870,list,HEXP,k,'Sem notas')}${VennDraw.legendSVG(1080,170,792,820,list,HEXP,k)}${leg}<text x="${W-48}" y="1049" text-anchor="end" font-size="24" fill="${HEXP.mute}">Tamanho = importância · distância da COEX = proximidade</text></svg>`;
   const img=new Image();
-  img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=W;const x=c.getContext('2d');x.drawImage(img,0,0);c.toBlob(b=>b?saveFile('venn-coex.png',b):toast('Não deu para gerar a imagem'),'image/png')};
+  img.onload=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(img,0,0);c.toBlob(b=>b?saveFile('venn-coex.png',b):toast('Não deu para gerar a imagem'),'image/png')};
   img.onerror=()=>toast('Não deu para gerar a imagem');
   img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(str);
 });
